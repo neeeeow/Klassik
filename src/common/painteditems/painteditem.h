@@ -89,6 +89,10 @@ private:
 	// otherwise things will break;
 	virtual void paint(QPainter *painter) const = 0;
 
+	// The physical pixel scene rect over which we paint, i.e. the physical pixels
+	// on the parent QQuickWindow we paint over
+	QRect pixelSceneRect() const;
+
 	QPointer<QStyle> m_style; // Declare this a QPointer, since the QStyle might get destroyed by something else
 
 	// QPointer to the internal QML item palette

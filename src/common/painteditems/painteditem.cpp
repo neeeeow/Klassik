@@ -96,11 +96,9 @@ PaintedItem::scalePainter(QPainter *painter)
 {
 	if (!painter)
 		return;
-	const qreal dpr = painter->device() ? painter->device()->devicePixelRatio() : 1.0;
-	if (!qFuzzyCompare(dpr, qreal(1))) {
-		const qreal inverseScale = qreal(1) / dpr;
-		painter->scale(inverseScale, inverseScale);
-	}
+	const QTransform dt = painter->deviceTransform();
+	if (dt.type() <= QTransform::TxScale && !dt.isIdentity())
+		painter->setWorldTransform(dt.inverted(), true);
 }
 
 void
@@ -109,7 +107,8 @@ PaintedItem::updatePolish()
 	QQuickItem::updatePolish();
 
 	// Here we paint the control to the internal QImage
-	if (size().isEmpty() || !window() || !m_style) {
+	const QSize imgSize = pixelSceneRect().size();
+	if (imgSize.isEmpty() || !window() || !m_style) {
 		m_paintedImage = QImage(); // Clear out the QImage if invalid
 		m_imageDirty = false;
 		update();
@@ -117,14 +116,23 @@ PaintedItem::updatePolish()
 	}
 
 	const qreal dpr = window()->effectiveDevicePixelRatio();
-	const QSize imgSize(qRound(width() * dpr), qRound(height() * dpr));
-
 	if (m_paintedImage.size() != imgSize)
 		m_paintedImage = QImage(imgSize, QImage::Format_ARGB32_Premultiplied);		
 	m_paintedImage.setDevicePixelRatio(dpr);
 	m_paintedImage.fill(Qt::transparent);
 
 	QPainter painter(&m_paintedImage);
+	const QSize logicalSize = rect().size();
+	if (!logicalSize.isEmpty()) {
+		// Due to rounding of the logical size, the logical size & image size
+		// might not line up 100%, so we scale the painter to account
+		// for this, and ensure that rect's painter scaled corresponds
+		// perfectly to the image's pixels.
+		const qreal sx = qreal(imgSize.width()) / (logicalSize.width() * dpr);
+		const qreal sy = qreal(imgSize.height()) / (logicalSize.height() * dpr);
+		if (!qFuzzyCompare(sx, qreal(1.0)) || !qFuzzyCompare(sy, qreal(1.0)))
+			painter.scale(sx, sy);
+	}
 	paint(&painter);
 	painter.end();
 
@@ -138,7 +146,8 @@ PaintedItem::updatePaintNode(QSGNode *oldNode, QQuickItem::UpdatePaintNodeData *
 {		
 	auto *node = static_cast<QSGSimpleTextureNode *>(oldNode);
 
-	if (m_paintedImage.isNull() || !window()) {
+	const QRect pxSceneRect = pixelSceneRect();
+	if (m_paintedImage.isNull() || !window() || pxSceneRect.isEmpty()) {
 		// If we cannot create a texture or there is no window to draw on,
 		// the node should not exist.
 		delete node;
@@ -161,20 +170,14 @@ PaintedItem::updatePaintNode(QSGNode *oldNode, QQuickItem::UpdatePaintNodeData *
 		m_imageDirty = false;
 	}
 
-	// Bounding rect for texture
-	QRectF bounds(QPointF(0, 0), m_paintedImage.deviceIndependentSize());
-
-	// Snap the top left corner to the nearest pixel
+	// Map the physical pixel scene coordinates back to logical coordinates
 	const qreal dpr = window()->effectiveDevicePixelRatio();
-	const QPointF scenePos = mapToScene(QPointF(0,0)); // Top left of the window
-	const QPointF adjustedScenePos( // Top left pixel in the window
-		qRound(scenePos.x() * dpr) / dpr,
-		qRound(scenePos.y() * dpr) / dpr
-		);	 
-	bounds.translate(mapFromScene(adjustedScenePos));
-
-	node->setRect(bounds);
-	
+	const QRectF bounds = mapRectFromScene(QRectF(
+											   pxSceneRect.x() / dpr,
+											   pxSceneRect.y() / dpr,
+											   pxSceneRect.width() / dpr,
+											   pxSceneRect.height() / dpr));
+	node->setRect(bounds);	
 	return node;
 }
 
@@ -205,6 +208,27 @@ PaintedItem::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry
 		requestRepaint();
 	// ... however, we will need to update the paint node if
 	// position changes, since our HiDPI corrections depend on position
-	else if (newGeometry.topLeft() != oldGeometry.topLeft())
-		update();
+	else if (newGeometry.topLeft() != oldGeometry.topLeft()) {
+		if (pixelSceneRect().size() != m_paintedImage.size())
+			// This can technically happen, so repaint here too..
+			requestRepaint();
+		else
+			update();
+	}
+}
+
+QRect
+PaintedItem::pixelSceneRect() const
+{
+	if (!window() || size().isEmpty())
+		return QRect();
+
+	const qreal dpr = window()->effectiveDevicePixelRatio();
+	const QRectF sceneRect = mapRectToScene(boundingRect());
+	const int x1 = qRound(sceneRect.left() * dpr);
+	const int y1 = qRound(sceneRect.top() * dpr);
+	const int x2 = qRound(sceneRect.right() * dpr);
+	const int y2 = qRound(sceneRect.bottom() * dpr);
+
+	return QRect(x1, y1, x2 - x1, y2 - y1);
 }
