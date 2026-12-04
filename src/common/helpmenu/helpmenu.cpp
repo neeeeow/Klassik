@@ -15,6 +15,86 @@
 #include <KBugReport>
 #include <KAboutApplicationDialog>
 
+static KAboutData
+aboutDataFromMetaData(const KPluginMetaData &plugin)
+{
+	/* Converts a KPluginMetaData to KAboutData */
+	
+	KAboutData ret(plugin.pluginId(),
+				   plugin.name(),
+				   plugin.version(),
+				   plugin.description(),
+				   !plugin.license().isEmpty() ? KAboutLicense::byKeyword(plugin.license()).key() : KAboutLicense::Unknown,
+				   plugin.copyrightText(),
+				   QString(),
+				   plugin.website(),
+				   plugin.bugReportUrl());
+
+	ret.setProgramLogo(QIcon::fromTheme(plugin.iconName(),
+										QIcon::fromTheme(QStringLiteral("help-about"))));
+
+	for (const KAboutPerson &author : plugin.authors())
+		ret.addAuthor(author);
+
+	for (const KAboutPerson &credit : plugin.otherContributors())
+		ret.addCredit(credit);
+
+	// We need to manually build the translator list
+	QStringList names;
+	QStringList emails;
+	for (const KAboutPerson &translator : plugin.translators()) {
+		names.append(translator.name());
+		emails.append(translator.emailAddress());
+	}
+	if (!names.empty())
+		ret.setTranslator(names.join(QLatin1Char(',')), emails.join(QLatin1Char(',')));
+	
+	return ret;
+}
+
+static QString
+displayNameFromAboutData(const KAboutData &aboutData)
+{
+	/* Extracts a valid display name from a given KAboutData. If the name
+	   is empty, it falls back to QGuiApplication/QCoreApplication */
+	
+	QString displayName = aboutData.displayName();
+	if (displayName.isEmpty())
+		displayName = QGuiApplication::applicationDisplayName();
+	if (displayName.isEmpty())
+		displayName = QCoreApplication::applicationName();
+	return displayName;
+}
+
+static QIcon
+iconFromAboutData(const KAboutData &aboutData)
+{
+	/* Extracts a QIcon from a given KAboutData */
+	
+	QIcon icon;
+	const QVariant logo = aboutData.programLogo();
+  
+	switch (logo.typeId()) {
+	case QMetaType::QIcon:
+		icon = logo.value<QIcon>();
+		break;
+	case QMetaType::QPixmap:
+		icon = QIcon(logo.value<QPixmap>());
+		break;
+	case QMetaType::QImage:
+		icon = QIcon(QPixmap::fromImage(logo.value<QImage>()));
+		break;
+	default:
+		break;
+	}
+ 
+	if (icon.isNull())
+		icon = QGuiApplication::windowIcon();
+ 
+	return icon;
+}
+
+
 HelpMenu::HelpMenu(QWidget *parent)
 	: HelpMenu(KAboutData::applicationData(), parent) {}
 
@@ -81,76 +161,4 @@ HelpMenu::reportBug()
 	m_bugReport->show();
 	m_bugReport->raise();
 	m_bugReport->activateWindow();
-}
-
-KAboutData
-HelpMenu::aboutDataFromMetaData(const KPluginMetaData &plugin)
-{
-	KAboutData ret(plugin.pluginId(),
-				   plugin.name(),
-				   plugin.version(),
-				   plugin.description(),
-				   !plugin.license().isEmpty() ? KAboutLicense::byKeyword(plugin.license()).key() : KAboutLicense::Unknown,
-				   plugin.copyrightText(),
-				   QString(),
-				   plugin.website(),
-				   plugin.bugReportUrl());
-
-	ret.setProgramLogo(QIcon::fromTheme(plugin.iconName(),
-										QIcon::fromTheme(QStringLiteral("help-about"))));
-
-	for (const KAboutPerson &author : plugin.authors())
-		ret.addAuthor(author);
-
-	for (const KAboutPerson &credit : plugin.otherContributors())
-		ret.addCredit(credit);
-
-	// We need to manually build the translator list
-	QStringList names;
-	QStringList emails;
-	for (const KAboutPerson &translator : plugin.translators()) {
-		names.append(translator.name());
-		emails.append(translator.emailAddress());
-	}
-	if (!names.empty())
-		ret.setTranslator(names.join(QLatin1Char(',')), emails.join(QLatin1Char(',')));
-	
-	return ret;
-}
-
-QString
-HelpMenu::displayNameFromAboutData(const KAboutData &aboutData)
-{	
-	QString displayName = aboutData.displayName();
-	if (displayName.isEmpty())
-		displayName = QGuiApplication::applicationDisplayName();
-	if (displayName.isEmpty())
-		displayName = QCoreApplication::applicationName();
-	return displayName;
-}
-
-QIcon
-HelpMenu::iconFromAboutData(const KAboutData &aboutData)
-{
-	QIcon icon;
-	const QVariant logo = aboutData.programLogo();
-  
-	switch (logo.typeId()) {
-	case QMetaType::QIcon:
-		icon = logo.value<QIcon>();
-		break;
-	case QMetaType::QPixmap:
-		icon = QIcon(logo.value<QPixmap>());
-		break;
-	case QMetaType::QImage:
-		icon = QIcon(QPixmap::fromImage(logo.value<QImage>()));
-		break;
-	default:
-		break;
-	}
- 
-	if (icon.isNull())
-		icon = QGuiApplication::windowIcon();
- 
-	return icon;
 }

@@ -38,16 +38,6 @@ public Q_SLOTS:
 	void reportBug();
 	
 private:
-	// Converts a KPluginMetaData to KAboutData
-	static KAboutData aboutDataFromMetaData(const KPluginMetaData &plugin);
-
-	// Extracts a valid display name from a given KAboutData. If the name
-	// is empty, it falls back to QGuiApplication/QCoreApplication
-	static QString displayNameFromAboutData(const KAboutData &aboutData);
-
-	// Extracts a QIcon from a given KAboutData
-	static QIcon iconFromAboutData(const KAboutData &aboutData);
-
 	// KAboutData
 	KAboutData m_aboutData;
 

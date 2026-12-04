@@ -151,14 +151,6 @@ private:
 	// if it's a Klassik Panel, otherwise it will return nullptr!
 	Plasma::Containment *panelContainment() const;
 
-	// Jump list actions for a given KService
-	static QList<QAction *> jumpListActions(const KService::Ptr &service, QObject *parent = nullptr);
-
-	// Actions which correspond to KServices for opening a specific file.
-	// Also appends the header title.
-	// Will return an empty list for a directory!
-	static QList<QAction *> openWithActions(const ItemInfo &info, QObject *parent = nullptr);
-
 	// Gets the config value
 	QVariant configValue(const QString &key) const;
 	

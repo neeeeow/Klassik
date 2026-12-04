@@ -95,20 +95,6 @@ private:
 	void populateFromUrl();
 	void populateFromService(const KService::Ptr &service);
 	void populateFromServiceGroup(const KServiceGroup::Ptr &group);
-
-	// Returns a KService from a given QUrl which points to a .desktop file
-	// If a non-null KService::Ptr is returned, it can be safely assumed to be valid
-	// and from a local file!
-	static KService::Ptr serviceFromUrl(const QUrl &url);
-
-	// Returns a QUrl which points to a given KServiceGroup
-	static QUrl urlFromServiceGroup(const KServiceGroup::Ptr &group);
-
-	// Returns a KServiceGroup from a QUrl which points to a folder in the
-	// applications:/// scheme, which corresponds to an application group.
-	// Once again, if a non-null KServiceGroup::Ptr is returned, it can
-	// safely assumed to be valid!
-	static KServiceGroup::Ptr serviceGroupFromUrl(const QUrl &url);
 };
 
 Q_DECLARE_METATYPE(ItemInfo)

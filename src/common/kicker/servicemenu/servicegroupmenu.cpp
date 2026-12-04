@@ -6,6 +6,88 @@
 
 #include "servicegroupmenu.h"
 
+static bool
+filterService(const KService::Ptr &service, QStringView filter)
+{
+	/* Returns true if the service passes the search filter */
+	
+	if (!service || !service->isValid() || service->noDisplay())
+		return false;
+
+	if (filter.isEmpty() ||
+		service->name().contains(filter, Qt::CaseInsensitive) ||
+		service->genericName().contains(filter, Qt::CaseInsensitive) ||
+		service->untranslatedName().contains(filter, Qt::CaseInsensitive))
+		return true;
+
+	// We also check the keywords too
+	for (const QString &keyword : service->keywords()) {
+		if (keyword.contains(filter, Qt::CaseInsensitive))
+			return true;
+	}
+	
+	return false;
+}
+
+static bool
+filterServiceGroup(const KServiceGroup::Ptr &group, QStringView filter)
+{
+	/* Returns true if the service group passes the search filter */
+	
+	if (!group || !group->isValid() || group->noDisplay() || group->childCount() == 0)
+		return false;
+
+	if (filter.isEmpty())
+		return true;
+
+	// For the search filter, we can avoid sorting and ignore separators entirely
+	const auto entries = group->entries(false, true, false);
+	for (const auto &entry : entries) {
+		if (entry->isType(KST_KService)) {
+			// If the entry is a service, it's an individual application
+			const KService::Ptr service(static_cast<KService*>(entry.data()));
+			if (filterService(service, filter))
+				return true;
+		} else if (entry->isType(KST_KServiceGroup)) {
+			const KServiceGroup::Ptr subGroup(static_cast<KServiceGroup*>(entry.data()));
+			if (filterServiceGroup(subGroup, filter))
+				return true;
+		}
+	}
+	
+	return false;
+}
+
+static void
+filterActions(const QList<QAction *> &actions, QStringView filter)
+{
+	/* Filters through each action in a given list of actions */
+	
+	if (actions.isEmpty())
+		return;
+	
+	for (QAction *action : actions) {	
+		if (!action || action->isSeparator()) {
+			continue;
+		}
+		const ItemInfo info = action->data().value<ItemInfo>();
+		if (!info.isValid())
+			continue;
+
+		if (filter.isEmpty()) {
+			action->setEnabled(true);
+			continue;
+		}
+		bool enabled = false; // Whether or not to enable the individual action	   				
+		if (const KService::Ptr service = info.service())
+			enabled = filterService(service, filter);
+		else if (const KServiceGroup::Ptr group = info.group())
+			enabled = filterServiceGroup(group, filter);
+		
+		action->setEnabled(enabled);
+	}
+}
+
 ServiceGroupMenu::ServiceGroupMenu(Plasma::Applet *applet, QWidget *parent)
 	: ServiceGroupMenu(ItemInfo(KServiceGroup::root()), applet, parent) {}
 
@@ -79,80 +161,4 @@ ServiceGroupMenu::applySearchFilter()
 	if (actions.isEmpty()) return;
 	
 	filterActions(actions, searchFilter());
-}
-
-void
-ServiceGroupMenu::filterActions(const QList<QAction *> &actions, QStringView filter)
-{
-	if (actions.isEmpty())
-		return;
-	
-	for (QAction *action : actions) {	
-		if (!action || action->isSeparator()) {
-			continue;
-		}
-		const ItemInfo info = action->data().value<ItemInfo>();
-		if (!info.isValid())
-			continue;
-
-		if (filter.isEmpty()) {
-			action->setEnabled(true);
-			continue;
-		}
-		bool enabled = false; // Whether or not to enable the individual action	   				
-		if (const KService::Ptr service = info.service())
-			enabled = filterService(service, filter);
-		else if (const KServiceGroup::Ptr group = info.group())
-			enabled = filterServiceGroup(group, filter);
-		
-		action->setEnabled(enabled);
-	}
-}
-
-bool
-ServiceGroupMenu::filterService(const KService::Ptr &service, QStringView filter)
-{
-	if (!service || !service->isValid() || service->noDisplay())
-		return false;
-
-	if (filter.isEmpty() ||
-		service->name().contains(filter, Qt::CaseInsensitive) ||
-		service->genericName().contains(filter, Qt::CaseInsensitive) ||
-		service->untranslatedName().contains(filter, Qt::CaseInsensitive))
-		return true;
-
-	// We also check the keywords too
-	for (const QString &keyword : service->keywords()) {
-		if (keyword.contains(filter, Qt::CaseInsensitive))
-			return true;
-	}
-	
-	return false;
-}
-
-bool
-ServiceGroupMenu::filterServiceGroup(const KServiceGroup::Ptr &group, QStringView filter)
-{
-	if (!group || !group->isValid() || group->noDisplay() || group->childCount() == 0)
-		return false;
-
-	if (filter.isEmpty())
-		return true;
-
-	// For the search filter, we can avoid sorting and ignore separators entirely
-	const auto entries = group->entries(false, true, false);
-	for (const auto &entry : entries) {
-		if (entry->isType(KST_KService)) {
-			// If the entry is a service, it's an individual application
-			const KService::Ptr service(static_cast<KService*>(entry.data()));
-			if (filterService(service, filter))
-				return true;
-		} else if (entry->isType(KST_KServiceGroup)) {
-			const KServiceGroup::Ptr subGroup(static_cast<KServiceGroup*>(entry.data()));
-			if (filterServiceGroup(subGroup, filter))
-				return true;
-		}
-	}
-	
-	return false;
 }

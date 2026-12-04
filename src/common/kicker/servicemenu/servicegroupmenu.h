@@ -50,16 +50,6 @@ private:
 
 	// Returns a list of the actions to filter.
 	virtual QList<QAction *> actionsToFilter() const { return actions(); }
-
-	// Filters through each action in a given list of actions
-	static void filterActions(const QList<QAction *> &actions, QStringView filter);
-
-	// Returns true if the service passes the search filter (i.e. if
-	// the service contains the search filter string)
-	static bool filterService(const KService::Ptr &service, QStringView filter);
-
-	// Returns true if the service group passes the search filter
-	static bool filterServiceGroup(const KServiceGroup::Ptr	&group, QStringView filter);
 	
 	// The ItemInfo of the group
 	ItemInfo m_info;

@@ -15,6 +15,80 @@
 
 using namespace Qt::StringLiterals;
 
+static KService::Ptr
+serviceFromUrl(const QUrl &url)
+{
+	/*
+	  Returns a KService from a given QUrl which points to a .desktop file
+	  If a non-null KService::Ptr is returned, it can be safely assumed to be valid
+	  and from a local file!
+	*/
+		
+	if (!url.isValid() || !url.isLocalFile())
+		return KService::Ptr();
+
+	// First try to retrieve the service directly from the desktop path...
+    KService::Ptr service = KService::serviceByDesktopPath(url.toLocalFile());
+	if (service && service->isValid() && service->isApplication())
+		return service;
+
+	// ... if that fails, then we inspect the .desktop file and construct
+	// a KService ourselves.
+	const QString path = url.toLocalFile();
+	if (!KDesktopFile::isDesktopFile(path) || !KDesktopFile::isAuthorizedDesktopFile(path))
+		return KService::Ptr();
+
+    service = KService::Ptr(new KService(path));
+	if (!service || !service->isValid() || !service->isApplication())
+		return KService::Ptr();
+	
+	return service;
+}
+
+static QUrl
+urlFromServiceGroup(const KServiceGroup::Ptr &group)
+{
+	/* Returns a QUrl which points to a given KServiceGroup */
+	
+	if (!group || !group->isValid())
+		return QUrl();
+
+	const QString relPath = group->relPath();
+	QUrl url;
+	url.setScheme("applications"_L1);
+    url.setPath(relPath.startsWith(QLatin1Char('/')) ? relPath : QLatin1Char('/') + relPath); // Path must always begin with /
+	return url.adjusted(QUrl::StripTrailingSlash); // NB: StripTrailingSlash *will not* strip a lone /, so if the path is / it will remain /
+}
+
+static KServiceGroup::Ptr
+serviceGroupFromUrl(const QUrl &url)
+{
+	/*
+	  Returns a KServiceGroup from a QUrl which points to a folder in the
+	  applications:/// scheme, which corresponds to an application group.
+	  Once again, if a non-null KServiceGroup::Ptr is returned, it can
+	  safely assumed to be valid!
+	*/
+	
+	if (!url.isValid() || url.scheme() != "applications"_L1
+		|| !url.path().startsWith(QLatin1Char('/')))
+		return KServiceGroup::Ptr();
+
+	// Strip the leading '/'
+	QString relPath = url.path().mid(1);
+	  
+	// If the relPath doesn't have a trailing slash, we append one
+	if (!relPath.endsWith(QLatin1Char('/')))
+		relPath.append(QLatin1Char('/'));
+	
+	const KServiceGroup::Ptr group = KServiceGroup::group(relPath);
+	if (!group || !group->isValid())
+		return KServiceGroup::Ptr();
+	
+	return group;
+}
+
+
 ItemInfo::ItemInfo(const QUrl &url)
 {
 	// Set the internal url
@@ -188,62 +262,4 @@ ItemInfo::populateFromServiceGroup(const KServiceGroup::Ptr &group)
 	}
 	m_service = KService::Ptr();
 	m_group = group;
-}
-
-KService::Ptr
-ItemInfo::serviceFromUrl(const QUrl &url)
-{
-	if (!url.isValid() || !url.isLocalFile())
-		return KService::Ptr();
-
-	// First try to retrieve the service directly from the desktop path...
-    KService::Ptr service = KService::serviceByDesktopPath(url.toLocalFile());
-	if (service && service->isValid() && service->isApplication())
-		return service;
-
-	// ... if that fails, then we inspect the .desktop file and construct
-	// a KService ourselves.
-	const QString path = url.toLocalFile();
-	if (!KDesktopFile::isDesktopFile(path) || !KDesktopFile::isAuthorizedDesktopFile(path))
-		return KService::Ptr();
-
-    service = KService::Ptr(new KService(path));
-	if (!service || !service->isValid() || !service->isApplication())
-		return KService::Ptr();
-	
-	return service;
-}
-
-QUrl
-ItemInfo::urlFromServiceGroup(const KServiceGroup::Ptr &group)
-{
-	if (!group || !group->isValid())
-		return QUrl();
-
-	const QString relPath = group->relPath();
-	QUrl url;
-	url.setScheme("applications"_L1);
-    url.setPath(relPath.startsWith(QLatin1Char('/')) ? relPath : QLatin1Char('/') + relPath); // Path must always begin with /
-	return url.adjusted(QUrl::StripTrailingSlash); // NB: StripTrailingSlash *will not* strip a lone /, so if the path is / it will remain /
-}
-
-KServiceGroup::Ptr
-ItemInfo::serviceGroupFromUrl(const QUrl &url)
-{
-	if (!url.isValid() || url.scheme() != "applications"_L1
-		|| !url.path().startsWith(QLatin1Char('/')))
-		return KServiceGroup::Ptr();
-
-	// Strip the leading '/'
-	QString relPath = url.path().mid(1);
-	  
-	// If the relPath doesn't have a trailing slash, we append one
-	if (!relPath.endsWith(QLatin1Char('/')))
-		relPath.append(QLatin1Char('/'));
-	
-	const KServiceGroup::Ptr group = KServiceGroup::group(relPath);
-	if (!group || !group->isValid())
-		return KServiceGroup::Ptr();
-	
-	return group;
 }

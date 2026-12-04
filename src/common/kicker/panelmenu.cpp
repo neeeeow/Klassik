@@ -48,6 +48,87 @@ static KActivities::Consumer *consumer()
 	return consumer;
 }
 
+static QList<QAction *>
+jumpListActions(const KService::Ptr &service, QObject *parent)
+{
+	/* Jump list actions for a given KService */
+	
+	QList<QAction *> actions;
+	
+	ItemInfo info(service);
+	if (!info.isValid())
+		return actions;
+
+	actions.append(new PopupTitle(QIcon::fromTheme(info.icon()), info.name(), parent));
+	// We always add the option to launch the application
+    auto *runAction = new QAction(QIcon::fromTheme(QStringLiteral("system-run")),
+								  i18n("Run Application"), parent);
+	QObject::connect(runAction, &QAction::triggered, runAction, [service] {
+		PanelMenu::execService(service);
+	});
+	actions.append(runAction);
+	
+	// Add the actual jumplist actions
+	const QList<KServiceAction> serviceActions = service->actions();
+	for (const KServiceAction &serviceAction : serviceActions) {
+		if (serviceAction.noDisplay())
+			continue;
+
+		auto *action = new QAction(QIcon::fromTheme(serviceAction.icon()),
+								   PanelMenu::escapeMnemonics(serviceAction.text()), parent);
+		if (serviceAction.isSeparator())
+			action->setSeparator(true);
+
+		QObject::connect(action, &QAction::triggered, action, [service, serviceAction] {
+			auto *job = new KIO::ApplicationLauncherJob(serviceAction);
+			job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled));
+			job->start();
+			KActivities::ResourceInstance::notifyAccessed(QUrl(QStringLiteral("applications:") + service->storageId()));
+		});
+
+		actions.append(action);
+	}
+
+	return actions;
+}
+
+static QList<QAction *>
+openWithActions(const ItemInfo &info, QObject *parent)
+{
+	/*
+	  Actions which correspond to KServices for opening a specific file.
+	  Also appends the header title.
+	  Will return an empty list for a directory!
+	*/
+	
+	QList<QAction *> actions;
+	if (info.type() != ItemInfo::Type::File)
+		return actions;
+
+	const KService::List services = KApplicationTrader::queryByMimeType(info.mimetype());
+	for (const KService::Ptr &service : services) {		
+		if (!service || !service->isValid() || service->noDisplay())
+			continue;
+
+		ItemInfo serviceInfo(service);
+		if (!serviceInfo.isValid())
+			continue;
+
+		auto *action = new QAction(QIcon::fromTheme(serviceInfo.icon()),
+								   PanelMenu::escapeMnemonics(serviceInfo.name()), parent);
+		QObject::connect(action, &QAction::triggered, action, [service, url = info.url()] {
+			PanelMenu::execService(service, url);
+		});
+		actions.append(action);
+	}
+	
+	if (!actions.isEmpty())
+		actions.prepend(new PopupTitle(QIcon::fromTheme(QStringLiteral("document-open")),
+									   i18n("Open With"), parent));
+
+	return actions;
+}
+
 PanelMenu::PanelMenu(Plasma::Applet *applet, QWidget *parent)
 	: PanelMenu(QString(), applet, parent) {}
 
@@ -422,79 +503,6 @@ PanelMenu::contextualActions(const ItemInfo &info, QObject *parent)
 	}
 	}
 	
-	return actions;
-}
-
-QList<QAction *>
-PanelMenu::jumpListActions(const KService::Ptr &service, QObject *parent)
-{
-	QList<QAction *> actions;
-	
-	ItemInfo info(service);
-	if (!info.isValid())
-		return actions;
-
-	actions.append(new PopupTitle(QIcon::fromTheme(info.icon()), info.name(), parent));
-	// We always add the option to launch the application
-    auto *runAction = new QAction(QIcon::fromTheme(QStringLiteral("system-run")),
-								  i18n("Run Application"), parent);
-	connect(runAction, &QAction::triggered, runAction, [service] {
-		execService(service);
-	});
-	actions.append(runAction);
-	
-	// Add the actual jumplist actions
-	const QList<KServiceAction> serviceActions = service->actions();
-	for (const KServiceAction &serviceAction : serviceActions) {
-		if (serviceAction.noDisplay())
-			continue;
-
-		auto *action = new QAction(QIcon::fromTheme(serviceAction.icon()),
-								   escapeMnemonics(serviceAction.text()), parent);
-		if (serviceAction.isSeparator())
-			action->setSeparator(true);
-
-		connect(action, &QAction::triggered, action, [service, serviceAction] {
-			auto *job = new KIO::ApplicationLauncherJob(serviceAction);
-			job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled));
-			job->start();
-			KActivities::ResourceInstance::notifyAccessed(QUrl(QStringLiteral("applications:") + service->storageId()));
-		});
-
-		actions.append(action);
-	}
-
-	return actions;
-}
-
-QList<QAction *>
-PanelMenu::openWithActions(const ItemInfo &info, QObject *parent)
-{
-	QList<QAction *> actions;
-	if (info.type() != ItemInfo::Type::File)
-		return actions;
-
-	const KService::List services = KApplicationTrader::queryByMimeType(info.mimetype());
-	for (const KService::Ptr &service : services) {		
-		if (!service || !service->isValid() || service->noDisplay())
-			continue;
-
-		ItemInfo serviceInfo(service);
-		if (!serviceInfo.isValid())
-			continue;
-
-		auto *action = new QAction(QIcon::fromTheme(serviceInfo.icon()),
-								   escapeMnemonics(serviceInfo.name()), parent);
-		connect(action, &QAction::triggered, action, [service, url = info.url()] {
-			execService(service, url);
-		});
-		actions.append(action);
-	}
-	
-	if (!actions.isEmpty())
-		actions.prepend(new PopupTitle(QIcon::fromTheme(QStringLiteral("document-open")),
-									   i18n("Open With"), parent));
-
 	return actions;
 }
 

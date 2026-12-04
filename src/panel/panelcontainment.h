@@ -42,9 +42,6 @@ Q_SIGNALS:
 	void colorizeChanged();
 
 private:
-	// Tints a given QColor according to the selection color
-	static QColor tintColor(const QColor &base);
-
 	// Creates the containment's internal actions
 	void createInternalActions();
 
