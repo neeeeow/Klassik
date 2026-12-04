@@ -162,7 +162,7 @@ PaintedItem::updatePaintNode(QSGNode *oldNode, QQuickItem::UpdatePaintNodeData *
 	}
 
 	// Bounding rect for texture
-	QRectF bounds = boundingRect();
+	QRectF bounds(QPointF(0, 0), m_paintedImage.deviceIndependentSize());
 
 	// Snap the top left corner to the nearest pixel
 	const qreal dpr = window()->effectiveDevicePixelRatio();
@@ -171,7 +171,7 @@ PaintedItem::updatePaintNode(QSGNode *oldNode, QQuickItem::UpdatePaintNodeData *
 		qRound(scenePos.x() * dpr) / dpr,
 		qRound(scenePos.y() * dpr) / dpr
 		);	 
-	bounds.translate(adjustedScenePos - scenePos);
+	bounds.translate(mapFromScene(adjustedScenePos));
 
 	node->setRect(bounds);
 	
