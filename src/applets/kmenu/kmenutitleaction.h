@@ -48,9 +48,9 @@ namespace KMenuWidgets {
 			if (!m_text.isEmpty()) {
 				QFont f(font());
 				f.setBold(true);
-				p.setPen(palette().buttonText().color());
 				p.setFont(f);
-				p.drawText(rect(), Qt::AlignCenter | Qt::TextSingleLine, m_text);
+				style()->drawItemText(&p, rect(), Qt::AlignCenter | Qt::TextSingleLine, palette(),
+									  false, m_text, QPalette::ButtonText);
 			}
 		}	   
 

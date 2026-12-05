@@ -25,6 +25,7 @@ Widgets::PopupTitleWidget::paintEvent(QPaintEvent *)
 	QStyleOptionHeader header;
 	header.initFrom(this);
 	header.state |= QStyle::State_Enabled;
+	header.palette.setCurrentColorGroup(QPalette::Active);
 	style()->drawControl(QStyle::CE_HeaderSection, &header, &p, this);
 
 	// Set up QPainter
@@ -46,8 +47,7 @@ Widgets::PopupTitleWidget::paintEvent(QPaintEvent *)
 		titleRect = style()->visualRect(
 			header.direction, rect(),
 			QRect(iconExtent + 8, 0, width() - iconExtent - 12, height()));
-		tf = Qt::AlignVCenter | Qt::TextSingleLine | Qt::TextHideMnemonic
-			| ((header.direction == Qt::RightToLeft) ? Qt::AlignRight : Qt::AlignLeft);
+		tf = Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine | Qt::TextHideMnemonic;
 
 		const QPixmap pixmap = m_icon.pixmap(QSize(iconExtent, iconExtent), devicePixelRatioF());
 		QRect pmr(QPoint(0, 0), pixmap.size() / pixmap.devicePixelRatio());
@@ -59,8 +59,9 @@ Widgets::PopupTitleWidget::paintEvent(QPaintEvent *)
 	}
 
 	if (!m_title.isEmpty()) {
-		p.setPen(palette().color(QPalette::Active, QPalette::ButtonText));
-		p.drawText(titleRect, tf, m_title);
+		QPalette pal = palette();
+		pal.setCurrentColorGroup(QPalette::Active);
+		style()->drawItemText(&p, titleRect, tf, pal, true, m_title, QPalette::ButtonText);
 	}
 }
 
