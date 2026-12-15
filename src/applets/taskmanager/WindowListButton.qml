@@ -25,7 +25,7 @@ ToolButton {
     checked: windowListMenu.status === PlasmaExtras.Menu.Open
     onClicked: windowListMenu.show()
     enabled: allTasksModel.count > 0
-    hoverEnabled: true
+    hoverEnabled: false
     rotation: windowListButton.tasksRoot.rotation
 
     // Task model used to display *all* tasks across each desktop
@@ -41,14 +41,12 @@ ToolButton {
     background: TaskBackground {
         // NB: we want this button to *always* be visible, regardless if tasks are classic or elegant
         sunken: windowListButton.down || windowListButton.checked
-        hovered: windowListButton.hovered
     }
 
     StyledArrow {
         width: Math.min(parent.width, parent.height) - anchors.margins * 2
         height: width
         sunken: windowListButton.down || windowListButton.checked
-        hovered: windowListButton.hovered
 
         anchors.margins: 1
         anchors.top: (Plasmoid.location === PlasmaCore.Types.BottomEdge ||

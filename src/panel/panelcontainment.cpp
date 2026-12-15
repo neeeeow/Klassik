@@ -36,7 +36,7 @@ tintColor(const QColor &base)
 	int h1, s1, v1, h2, s2, v2, h3, s3, v3;
 	activeTitle.getHsv(&h1, &s1, &v1);
 	inactiveTitle.getHsv(&h2, &s2, &v2);
-	base.getHsv(&h3, &s3, &v3);
+	palette.color(QPalette::Active, QPalette::Window).getHsv(&h3, &s3, &v3);
 
 	if ( (qAbs(h1-h3)+qAbs(s1-s3)+qAbs(v1-v3) < qAbs(h2-h3)+qAbs(s2-s3)+qAbs(v2-v3)) &&
 		 ((qAbs(h1-h3)+qAbs(s1-s3)+qAbs(v1-v3) < 32) || (s1 < 32)) && (s2 > s1))
@@ -156,25 +156,21 @@ PanelContainment::loadPalette()
 			QPalette::Disabled
 		};
 		for (QPalette::ColorGroup group : groups) {
-			// Base colors
 			const QColor buttonColor = tintColor(palette.color(group, QPalette::Button));
 			const QColor windowColor = tintColor(palette.color(group, QPalette::Window));
+			const QColor lightColor	 = buttonColor.lighter(150);
+			const QColor midlightColor(
+				(buttonColor.red()	 + lightColor.red())   / 2,
+				(buttonColor.green() + lightColor.green()) / 2,
+				(buttonColor.blue()	 + lightColor.blue())  / 2
+				);
 
-			// Derive necessary brushes
-			const QBrush window = QBrush(windowColor);
-			const QBrush button = QBrush(buttonColor);			
-			const QBrush dark = QBrush(buttonColor.darker());
-			const QBrush mid = QBrush(buttonColor.darker(150));
-			const QBrush light = QBrush(buttonColor.lighter(150));
-
-			// Other brushes (taken directly from the palette)
-			const QBrush windowText = palette.brush(group, QPalette::WindowText);
-			const QBrush text = palette.brush(group, QPalette::Text);
-			const QBrush bright_text = palette.brush(group, QPalette::BrightText);
-			const QBrush base = palette.brush(group, QPalette::Base);
-
-			// Set the color group of the palette
-			palette.setColorGroup(group, windowText, button, light, dark, mid, text, bright_text, base, window);			
+			palette.setColor(group, QPalette::Window,	windowColor);
+			palette.setColor(group, QPalette::Button,	buttonColor);
+			palette.setColor(group, QPalette::Light,	lightColor);
+			palette.setColor(group, QPalette::Midlight, midlightColor);
+			palette.setColor(group, QPalette::Mid,		buttonColor.darker(150));
+			palette.setColor(group, QPalette::Dark,		buttonColor.darker());
 		}
 	}
 

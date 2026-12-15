@@ -44,7 +44,7 @@ ToolButton {
 
     focusPolicy: Qt.NoFocus
     checked: task.model.IsActive
-    hoverEnabled: true
+    hoverEnabled: Plasmoid.configuration.taskAppearance === 0
 
     required property var model
     required property int index
@@ -188,7 +188,6 @@ ToolButton {
     background: TaskBackground {
         visible: (Plasmoid.configuration.taskAppearance === 1) || task.hovered
         sunken: task.down || task.checked
-        hovered: task.hovered
     }
 
     contentItem: RowLayout {
