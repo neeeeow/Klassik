@@ -23,10 +23,11 @@ class PaintedItem : public QQuickItem
 	Q_OBJECT
 	QML_ANONYMOUS
 
-	// Custom state flags which correspond to QStyle::State_MouseOver and
-	// QStyle::State_Sunken. By default, both flags are off.
+	// Custom state flags which correspond to QStyle::State_MouseOver
+	// QStyle::State_Sunken, and QStyle::State_On. By default, all flags are off.
 	Q_PROPERTY(bool hovered MEMBER m_hovered NOTIFY propertyChanged FINAL)
-	Q_PROPERTY(bool sunken MEMBER m_sunken NOTIFY propertyChanged FINAL)	
+	Q_PROPERTY(bool sunken MEMBER m_sunken NOTIFY propertyChanged FINAL)
+	Q_PROPERTY(bool checked MEMBER m_checked NOTIFY propertyChanged FINAL)
 	
 public:
 	explicit PaintedItem(QQuickItem *parent = nullptr);
@@ -54,8 +55,9 @@ protected:
 	QStyleOption baseStyleOption() const; 
 
 	// Returns state flags used by QStyle
-	bool isSunken() const { return m_sunken; }
 	bool isHovered() const { return m_hovered; }
+	bool isSunken() const { return m_sunken; }	
+	bool isChecked() const { return m_checked; }
 	
 	// Returns the QRect which represents the area to which the QQuickItem is painted on.
 	// Only call from within paint(), m_paintedImage is only guaranteed to be non-null there.
@@ -100,7 +102,8 @@ private:
 
 	// State flags used by QStyle
 	bool m_hovered = false;
-	bool m_sunken = false;	
+	bool m_sunken = false;
+	bool m_checked = false;
 
 private Q_SLOTS:
 	// Loads the current QStyle

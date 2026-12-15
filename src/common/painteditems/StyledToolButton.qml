@@ -13,7 +13,8 @@ ToolButton {
 
     background: ToolButtonBackground {
         hovered: button.hovered
-        sunken: button.down || button.checked
+        sunken: button.down
+        checked: button.checked
         autoRaise: button.flat
     }
 }

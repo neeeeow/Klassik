@@ -30,7 +30,7 @@ private:
 		if (!style())
 			return;
 
-		if (m_autoRaise && !isHovered() && !isSunken())
+		if (m_autoRaise && !isHovered() && !isSunken() && !isChecked())
 			return;
 		
 		// Use a regular QStyleOption for the button, no need to use QStyleOptionToolButton here

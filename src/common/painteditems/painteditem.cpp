@@ -84,10 +84,12 @@ PaintedItem::baseStyleOption() const
 		opt.state |= QStyle::State_Active;
 	if (hasActiveFocus())
 		opt.state |= QStyle::State_HasFocus;
-	if (isSunken())
-		opt.state |= QStyle::State_Sunken;
 	if (isHovered())
 		opt.state |= QStyle::State_MouseOver;
+	if (isSunken())
+		opt.state |= QStyle::State_Sunken;
+	if (isChecked())
+		opt.state |= QStyle::State_On;
 	return opt;
 }
 
