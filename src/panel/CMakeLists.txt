@@ -30,6 +30,7 @@ target_link_libraries(com.github.neeeeow.klassik.panel PRIVATE
     klassik_helpmenu
     Qt::Qml
     KF6::Notifications
+    KF6::ColorScheme
     Plasma::Plasma
 )
 

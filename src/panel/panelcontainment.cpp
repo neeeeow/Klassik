@@ -18,6 +18,7 @@
 #include <KPluginFactory>
 #include <KUrlMimeData>
 #include <KLocalizedString>
+#include <KColorScheme>
 
 #include <Plasma/Corona>
 
@@ -158,19 +159,14 @@ PanelContainment::loadPalette()
 		for (QPalette::ColorGroup group : groups) {
 			const QColor buttonColor = tintColor(palette.color(group, QPalette::Button));
 			const QColor windowColor = tintColor(palette.color(group, QPalette::Window));
-			const QColor lightColor	 = buttonColor.lighter(150);
-			const QColor midlightColor(
-				(buttonColor.red()	 + lightColor.red())   / 2,
-				(buttonColor.green() + lightColor.green()) / 2,
-				(buttonColor.blue()	 + lightColor.blue())  / 2
-				);
 
-			palette.setColor(group, QPalette::Window,	windowColor);
-			palette.setColor(group, QPalette::Button,	buttonColor);
-			palette.setColor(group, QPalette::Light,	lightColor);
-			palette.setColor(group, QPalette::Midlight, midlightColor);
-			palette.setColor(group, QPalette::Mid,		buttonColor.darker(150));
-			palette.setColor(group, QPalette::Dark,		buttonColor.darker());
+			palette.setColor(group, QPalette::Window,   windowColor);
+			palette.setColor(group, QPalette::Button,   buttonColor);
+			palette.setColor(group, QPalette::Light,    KColorScheme::shade(windowColor, KColorScheme::LightShade));
+			palette.setColor(group, QPalette::Midlight, KColorScheme::shade(windowColor, KColorScheme::MidlightShade));
+			palette.setColor(group, QPalette::Mid,      KColorScheme::shade(windowColor, KColorScheme::MidShade));
+			palette.setColor(group, QPalette::Dark,     KColorScheme::shade(windowColor, KColorScheme::DarkShade));
+			palette.setColor(group, QPalette::Shadow,   KColorScheme::shade(windowColor, KColorScheme::ShadowShade));
 		}
 	}
 

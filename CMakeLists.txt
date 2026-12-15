@@ -38,6 +38,7 @@ find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS
   Notifications
   XmlGui
   WidgetsAddons
+  ColorScheme
 )
 
 find_package(Plasma ${PLASMA_MIN_VERSION} REQUIRED)
