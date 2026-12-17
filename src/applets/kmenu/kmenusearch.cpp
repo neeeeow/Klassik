@@ -4,7 +4,7 @@
   SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-#include "kmenusearchaction.h"
+#include "kmenusearch.h"
 
 #include <QWidget>
 #include <QHBoxLayout>
@@ -19,13 +19,13 @@
 
 #include <KLocalizedString>
 
-KMenuSearchAction::KMenuSearchAction(QObject *parent)
+KMenuSearch::KMenuSearch(QObject *parent)
 	: QWidgetAction(parent)
 {
 }
 
 QWidget *
-KMenuSearchAction::createWidget(QWidget *parent)
+KMenuSearch::createWidget(QWidget *parent)
 {
 	auto *container = new QWidget(parent);
 	container->setMouseTracking(true);
@@ -49,7 +49,7 @@ KMenuSearchAction::createWidget(QWidget *parent)
 	lineEdit->setMouseTracking(true);
 
 	// Connect signals
-	connect(lineEdit, &QLineEdit::textChanged, this, &KMenuSearchAction::textChanged);
+	connect(lineEdit, &QLineEdit::textChanged, this, &KMenuSearch::textChanged);
 	connect(clearBtn, &QToolButton::clicked, lineEdit, &QLineEdit::clear);
 	auto *shortcut = new QShortcut(Qt::Key_Slash, lineEdit);
 	connect(shortcut, &QShortcut::activated, lineEdit, qOverload<>(&QLineEdit::setFocus));
@@ -67,7 +67,7 @@ KMenuSearchAction::createWidget(QWidget *parent)
 }
 
 bool
-KMenuSearchAction::eventFilter(QObject *obj, QEvent *event)
+KMenuSearch::eventFilter(QObject *obj, QEvent *event)
 {
 	auto *widget = qobject_cast<QWidget *>(obj);
 	if (!widget)

@@ -18,8 +18,8 @@ plasma_add_applet(com.github.neeeeow.klassik.kmenu
         recentdocsmenu.cpp
         settingsmenu.cpp
         systemmenu.cpp
-        kmenutitleaction.h
-        kmenusearchaction.cpp
+        kmenutitle.h
+        kmenusearch.cpp
     RESOURCES
         main.xml
         img/kside.png

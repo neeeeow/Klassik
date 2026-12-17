@@ -8,12 +8,12 @@
 
 #include <QWidgetAction>
 
-class KMenuSearchAction : public QWidgetAction
+class KMenuSearch : public QWidgetAction
 {
 	/* QWidgetAction which creates the lineedit used for the search functionality */
 	Q_OBJECT
 public:
-	explicit KMenuSearchAction(QObject *parent = nullptr);
+	explicit KMenuSearch(QObject *parent = nullptr);
 
 Q_SIGNALS:
 	void textChanged(const QString &text);

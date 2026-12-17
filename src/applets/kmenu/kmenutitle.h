@@ -30,7 +30,7 @@ namespace KMenuWidgets {
 			f.setBold(true);
 			const QFontMetrics fm(f);
 			const int fw = style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
-			const QSize size = fm.size(Qt::TextSingleLine, m_text) + QSize(2*fw + 2, 2*fw + 2);
+			const QSize size = fm.size(Qt::TextSingleLine, m_text) + QSize(2*fw + 1, 2*fw + 1);
 			return size;
 		}
 
@@ -59,11 +59,11 @@ namespace KMenuWidgets {
 	};
 }
 	
-class KMenuTitleAction : public QWidgetAction
+class KMenuTitle : public QWidgetAction
 {
 	Q_OBJECT
 public:
-	KMenuTitleAction(const QString &title, QObject *parent = nullptr)
+	KMenuTitle(const QString &title, QObject *parent = nullptr)
 		: QWidgetAction(parent) {
 		setText(title);
 		setEnabled(false); // by default, make it disabled

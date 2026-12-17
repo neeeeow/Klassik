@@ -5,8 +5,8 @@
 */
 
 #include "kmenu.h"
-#include "kmenutitleaction.h"
-#include "kmenusearchaction.h"
+#include "kmenutitle.h"
+#include "kmenusearch.h"
 #include "recentdocsmenu.h"
 #include "settingsmenu.h"
 #include "systemmenu.h"
@@ -97,7 +97,7 @@ KMenu::populate()
 			else
 				title = i18n("Most Used Applications");
 			
-			addAction(new KMenuTitleAction(title, this));
+			addAction(new KMenuTitle(title, this));
 		}
 		addActions(recentAppsActions());
 		if (!m_config.showTitles)
@@ -105,12 +105,12 @@ KMenu::populate()
 	}
 
 	if (m_config.showTitles)
-		addAction(new KMenuTitleAction(i18n("All Applications"), this));		
+		addAction(new KMenuTitle(i18n("All Applications"), this));		
 
 	// All applications search bar
 	if (m_config.showSearch) {
-		auto *search = new KMenuSearchAction(this);
-		connect(search, &KMenuSearchAction::textChanged, this, &KMenu::setSearchFilter);
+		auto *search = new KMenuSearch(this);
+		connect(search, &KMenuSearch::textChanged, this, &KMenu::setSearchFilter);
 		addAction(search);
 	}
 
@@ -125,7 +125,7 @@ KMenu::populate()
 
 	// Actions section
 	if (m_config.showTitles)
-		addAction(new KMenuTitleAction(i18n("Actions"), this));
+		addAction(new KMenuTitle(i18n("Actions"), this));
 	else
 		addSeparator();
 
@@ -348,7 +348,7 @@ KMenu::mouseMoveEvent(QMouseEvent *e)
 	// If the search bar action is hovered, make it the active action, which
 	// will close any open submenus
 	QAction *action = actionAt(ev->position().toPoint());
-	if (action && action->isEnabled() && qobject_cast<KMenuSearchAction *>(action))
+	if (action && action->isEnabled() && qobject_cast<KMenuSearch *>(action))
 		setActiveAction(action);
 	
 	ServiceGroupMenu::mouseMoveEvent(ev);
