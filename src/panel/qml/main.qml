@@ -39,7 +39,7 @@ ContainmentItem {
     property real fixedHeight: 0
     property bool hasSpacer: false
 
-    readonly property int panelMargin: 2
+    readonly property int panelMargin: frame.item?.lineWidth ?? 0
 
     property bool appletRequestsInhibitDnD: false
     property Item dndSpacer: null
@@ -199,9 +199,10 @@ ContainmentItem {
         }
 
         Loader {
+            id: frame
             anchors.fill: parent
             active: Plasmoid.configuration.drawFrame
-            sourceComponent: StyledFrame { lineWidth: root.panelMargin }
+            sourceComponent: StyledFrame {}
         }
     }
 

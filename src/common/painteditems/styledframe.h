@@ -16,35 +16,13 @@ class StyledFrame : public PaintedItem
 	  
 	Q_OBJECT
 	QML_ELEMENT
-	// Line width to be used by the frame. Leave unset to use the default value assigned
-	// by the active QStyle. Here we use the propertyChanged() signal, even if it
-	// depends on the QStyle by default.
-	Q_PROPERTY(int lineWidth READ lineWidth WRITE setLineWidth RESET resetLineWidth NOTIFY propertyChanged FINAL)
+	// Line width to be used by the frame. By Qt6 conventions, QStyle always uses
+	// PM_DefaultFrameWidth for a styled frame's line width
+	Q_PROPERTY(int lineWidth READ lineWidth NOTIFY styleChanged FINAL)
 public:
-	explicit StyledFrame(QQuickItem *parent = nullptr) : PaintedItem(parent) {
-		connect(this, &PaintedItem::styleChanged, this, [this]() {
-			// If the active QStyle has changed and the linewidth hasn't been
-			// manually set, we inform QML that the line width has changed.
-			if (!m_lineWidth)
-				Q_EMIT propertyChanged();
-		});
-	}
+	explicit StyledFrame(QQuickItem *parent = nullptr) : PaintedItem(parent) {}
 	int lineWidth() const {
-		if (m_lineWidth)
-			return *m_lineWidth;
-		return style() ? style()->pixelMetric(QStyle::PM_DefaultFrameWidth) : 0;
-	}
-	void setLineWidth(int lineWidth) {
-		if (m_lineWidth != lineWidth) {
-			m_lineWidth = lineWidth;	 
-			Q_EMIT propertyChanged();
-		}
-	}
-	void resetLineWidth() {
-		if (!m_lineWidth)
-			return;
-		m_lineWidth.reset();
-		Q_EMIT propertyChanged();
+		return style() ? style()->pixelMetric(QStyle::PM_DefaultFrameWidth) : 1; // 1 is the default linewidth of a QFrame
 	}
 	
 private:		
@@ -61,6 +39,4 @@ private:
 
 		style()->drawControl(QStyle::CE_ShapedFrame, &frame, p);
 	}
-
-	std::optional<int> m_lineWidth;
 };

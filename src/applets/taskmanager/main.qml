@@ -314,7 +314,6 @@ PlasmoidItem {
         anchors.fill: parent
         active: Plasmoid.configuration.drawFrame
         sourceComponent: StyledFrame {
-            lineWidth: 1
             sunken: true
         }
     }
