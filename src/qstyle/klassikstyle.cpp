@@ -26,30 +26,44 @@ getDpr(const QPainter *p) {
 	return p->device() ? p->device()->devicePixelRatio() : 1.0;
 }
 
-// Scales a QRect for drawing pixel-perfect lines on HiDPI displays
 static QRect
-getScaledRect(const QRect &rect, const qreal dpr) {
-	return QRect(qRound(rect.x() * dpr), qRound(rect.y() * dpr), rect.width() * dpr, rect.height() * dpr);
+scalePainter(QPainter *p, const QRect &rect)
+{
+	/* Scales a given QPainter and QRect (over which the QPainter draws),
+	   returning the scaled QRect painting area */
+	const qreal dpr = getDpr(p);
+	if (qFuzzyCompare(dpr, qreal(1.0)))
+		return rect;
+
+	const QTransform dt = p->deviceTransform();
+	// if the device has rotate, shear, or projection transformations, then we don't do anything.
+	// of course, if it is an identity matrix we also skip, because then there's nothing to
+	// invert.
+	if (dt.type() > QTransform::TxScale || dt.isIdentity())
+		return rect;
+
+	// Invert the device transform
+	p->setWorldTransform(dt.inverted(), true);
+
+	// Scale the QRect
+	const QRectF mapped = dt.mapRect(QRectF(rect));
+	const int x1 = qRound(mapped.left());
+	const int y1 = qRound(mapped.top());
+	const int x2 = qRound(mapped.right());
+	const int y2 = qRound(mapped.bottom());
+	return QRect(x1, y1, x2 - x1, y2 - y1);
 }
 
 static void
 kDrawBeButton(QPainter *p, const QRect &r, const QPalette &pal,
 							bool sunken, const QBrush *fill)
-{	
-	p->save();
+{
+	if (!p || r.isEmpty())
+		return;
 	
+	p->save();	
 	int x,y,w,h;
-	const qreal dpr = getDpr(p);
-	const qreal inverseScale = qreal(1) / dpr;
-	bool isScaled = false;
-	if (!qFuzzyCompare(dpr, qreal(1))) {
-		isScaled = true;
-	    getScaledRect(r, dpr).getRect(&x, &y, &w, &h);
-		p->scale(inverseScale, inverseScale);
-		p->translate(0.5, 0.5);
-	} else {
-	    r.getRect(&x, &y, &w, &h);
-	}
+	scalePainter(p, r).getRect(&x, &y, &w, &h);
 
 	int x2 = x+w-1;
     int y2 = y+h-1;
@@ -58,7 +72,6 @@ kDrawBeButton(QPainter *p, const QRect &r, const QPalette &pal,
     p->drawLine(x, y+1, x, y2-1);
     p->drawLine(x+1, y2, x2-1, y2);
     p->drawLine(x2, y+1, x2, y2-1);
-
 
     if(!sunken){
         p->setPen(pal.light().color());
@@ -86,8 +99,6 @@ kDrawBeButton(QPainter *p, const QRect &r, const QPalette &pal,
     p->drawLine(x2-2, y+3, x2-2, y2-2);
 
     if(fill) {
-		if (isScaled)
-			p->translate(-0.5, -0.5);
         p->fillRect(x+4, y+4, w-6, h-6, *fill);
 	}
 	p->restore();
@@ -136,18 +147,12 @@ KlassikStyle::polish(QWidget *widget)
 }
 
 void
-KlassikStyle::unpolish(QWidget *widget)
-{
-	if (widget && widget->inherits("QAbstractButton"))
-		widget->setAttribute(Qt::WA_Hover, false);
-	
-	QCommonStyle::unpolish(widget);
-}
-
-void
 KlassikStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
 							 bool horizontal) const
 {
+	if (!p || r.isEmpty())
+		return;
+	
 	if (m_styleType == HighColor) {
 		const QColor ca = color.lighter(110);
 		const QColor cb = color.darker(110);
@@ -166,32 +171,19 @@ void
 KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt,
 							QPainter *p, const QWidget *widget) const
 {
-	// Fractional scaling set up
-	const qreal dpr = getDpr(p);
-	const qreal inverseScale = qreal(1) / dpr;
-	QRect r; // Drawing rectangle for elements which must not be scaled
-	bool isScaled = false;
-	if (!qFuzzyCompare(dpr, qreal(1))) {
-		isScaled = true;
-	    r = getScaledRect(opt->rect, dpr);
-	} else {
-		r = opt->rect;
-	}
+	if (!p || !opt)
+		return;
 
-	bool down = opt->state & State_Sunken;
-	bool on   = opt->state & State_On;
+	const bool down = opt->state & State_Sunken;
+	const bool on   = opt->state & State_On;
 	
 	switch (pe) {
 	// BUTTONS
 	// -------------------------------------------------------------------
 	case PE_FrameDefaultButton: {
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
 		int x1, y1, x2, y2;
-		r.getCoords( &x1, &y1, &x2, &y2 );
+		scalePainter(p, opt->rect).getCoords( &x1, &y1, &x2, &y2 );
 				
 		// Button default indicator
 		p->setPen( opt->palette.shadow().color() );
@@ -207,14 +199,10 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	case PE_IndicatorButtonDropDown:
 	case PE_PanelButtonTool: {
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
-
-		bool sunken = on || down;
+		
+		const bool sunken = on || down;
 		int  x,y,w,h;
-		r.getRect(&x, &y, &w, &h);
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
 		int x2 = x+w-1;
 		int y2 = y+h-1;
 
@@ -242,13 +230,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// PUSH BUTTON
 	// -------------------------------------------------------------------
 	case PE_PanelButtonCommand: {
-		bool sunken = on || down;
-		bool flat = !(opt->state & (State_Raised | State_Sunken));
-
-		int  x, y, w, h;
-		r.getRect(&x, &y, &w, &h);
-		int x2 = x+w-1;
-		int y2 = y+h-1;
+		const bool sunken = on || down;
+		const bool flat = !(opt->state & (State_Raised | State_Sunken));
 
 		if (sunken)
 			kDrawBeButton(p, opt->rect, opt->palette, true, &opt->palette.mid());
@@ -260,10 +243,10 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 				p->fillRect(opt->rect, opt->palette.button().color().lighter(110));		   
 
 			p->save();			
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			int  x, y, w, h;
+			scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+			const int x2 = x+w-1;
+			const int y2 = y+h-1;
 
 			p->setPen(opt->palette.button().color().lighter(75));
 			p->drawLine(x, y, x2, y);
@@ -274,10 +257,10 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 			p->restore();
 		} else if (m_styleType == HighColor) {
 			p->save();			
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			int  x, y, w, h;
+			scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+			const int x2 = x+w-1;
+			const int y2 = y+h-1;
 			
 			p->setPen(opt->palette.shadow().color());
 			p->drawLine(x+1, y, x2-1, y);
@@ -299,8 +282,6 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 			p->drawLine(x+1, y+2, x+1, y2-1);
 			p->drawLine(x2-2, y+3, x2-2, y2-2);
 
-			if (isScaled)
-				p->translate(-0.5, -0.5);
 			renderGradient(p, QRect(x+4, y+4, w-6, h-6),
 						   opt->palette.button().color(), false);
 			p->restore();
@@ -315,14 +296,11 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// -------------------------------------------------------------------
 	case PE_PanelButtonBevel: {
 		p->save();			
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
-		
-		int x,y,w,h;
+
+		int x,y,w,h;		
+		const QRect r(scalePainter(p, opt->rect));
 		r.getRect(&x, &y, &w, &h);
-		bool sunken = on || down;
+		const bool sunken = on || down;
 		int x2 = x+w-1;
 		int y2 = y+h-1;
 
@@ -338,10 +316,7 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		p->drawLine(x+2, y2-1, x2-1, y2-1);
 		p->drawLine(x2-1, y+2, x2-1, y2-1);
 
-		if (w > 4 && h > 4) {
-			if (isScaled)
-				p->translate(-0.5,-0.5);
-			
+		if (w > 4 && h > 4) {			
 			if (sunken)
 				p->fillRect(x+2, y+2, w-4, h-4, opt->palette.button().color());
 			else
@@ -357,30 +332,28 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// FOCUS RECT
 	// -------------------------------------------------------------------
 	case PE_FrameFocusRect: {
-		if (const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt)) {
-            p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
+		if (!fropt)
+			break;
+		p->save();
+		const QRect r(scalePainter(p, opt->rect));
 			
-            p->setBackgroundMode(Qt::TransparentMode);
-            QColor bg_col = fropt->backgroundColor;
-            if (!bg_col.isValid())
-                bg_col = p->background().color();
-            // Create an "XOR" color.
-            QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
-                              (bg_col.green() ^ 0xff) & 0xff,
-                              (bg_col.blue() ^ 0xff) & 0xff);
-            p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
-            p->setBrushOrigin(r.topLeft());
-            p->setPen(Qt::NoPen);
-            p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
-            p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
-            p->drawRect(r.left(), r.top(), 1, r.height());   // Left
-            p->drawRect(r.right(), r.top(), 1, r.height());  // Right
-            p->restore();
-        }
+		p->setBackgroundMode(Qt::TransparentMode);
+		QColor bg_col = fropt->backgroundColor;
+		if (!bg_col.isValid())
+			bg_col = p->background().color();
+		// Create an "XOR" color.
+		QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
+						  (bg_col.green() ^ 0xff) & 0xff,
+						  (bg_col.blue() ^ 0xff) & 0xff);
+		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
+		p->setBrushOrigin(r.topLeft());
+		p->setPen(Qt::NoPen);
+		p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
+		p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
+		p->drawRect(r.left(), r.top(), 1, r.height());   // Left
+		p->drawRect(r.right(), r.top(), 1, r.height());  // Right
+		p->restore();
 		break;
 	}
 
@@ -388,22 +361,17 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// CHECKBOX (indicator)
 	// -------------------------------------------------------------------
 	case PE_IndicatorCheckBox: {
-		bool enabled  = opt->state & State_Enabled;
-		bool nochange = opt->state & State_NoChange;
+		const bool enabled  = opt->state & State_Enabled;
+		const bool nochange = opt->state & State_NoChange;
 			
 	    QBitmap xBmp = QBitmap::fromData(QSize(7, 7), x_bits, QImage::Format_MonoLSB);
 		xBmp.setMask(xBmp);
 
-		int x,y,w,h;
-		x=r.x(); y=r.y(); w=r.width(); h=r.height();
-		int x2 = x+w-1;
-		int y2 = y+h-1;
-
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		int x,y,w,h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		p->setPen(opt->palette.mid().color());
 		p->drawLine(x, y, x2, y);
@@ -421,20 +389,16 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		p->drawLine(x2-1, y+2, x2-1, y2-1);
 		p->drawLine(x+2, y2-1, x2-1, y2-1);
 
-		if (isScaled)
-			p->translate(-0.5, -0.5);
 		if ( enabled )
 			p->fillRect(x+2, y+2, w-4, h-4, 
 						down ? opt->palette.button().color(): opt->palette.base());
 		else
 			p->fillRect(x+2, y+2, w-4, h-4, opt->palette.window());
-		if (isScaled)
-			p->translate(0.5, 0.5);
 
 		if (!(opt->state & State_Off)) {
 			if (on) {
 				p->setPen(nochange ? opt->palette.dark().color() : opt->palette.text().color());
-				int offset = w/2 - 3; // x and y offsets are the same since it's a square
+				const int offset = w/2 - 3; // x and y offsets are the same since it's a square
 				p->drawPixmap(x+offset, y+offset, xBmp);
 			}
 			else {
@@ -489,11 +453,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		radio.setMask(mask);
 
 		p->save();
-		if (isScaled)
-			p->scale(inverseScale, inverseScale);
-
-		int offset = r.width() / 2 - radio.width() / 2;
-		
+		const QRect r(scalePainter(p, opt->rect));
+		int offset = r.width() / 2 - radio.width() / 2;		
 		p->drawPixmap(r.x() + offset, r.y() + offset, radio);
 		p->restore();
 		
@@ -503,16 +464,11 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// DOCKWINDOW HANDLES
 	// -------------------------------------------------------------------
 	case PE_IndicatorDockWidgetResizeHandle: {
-		int x,y,w,h;
-		r.getRect(&x, &y, &w, &h);
-		int x2 = x+w-1;
-		int y2 = y+h-1;
-
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		int x,y,w,h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;		
 
 		p->setPen(opt->palette.dark().color());
 		p->drawRect(x, y, w, h);
@@ -531,8 +487,6 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		p->drawLine(x2-1, y+1, x2-1, y2-1);
 		p->drawLine(x+1, y2-1, x2-1, y2-1);
 
-		if (isScaled)
-			p->translate(-0.5,-0.5);
 		p->fillRect(x+3, y+3, w-5, h-5, opt->palette.window());
 		p->restore();
 		break;
@@ -548,30 +502,24 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		if (!fopt)
 			break;
 		
-		bool sunken  = opt->state & State_Sunken;
-		int lw = fopt->lineWidth;
+		const int lw = fopt->lineWidth;
 		if (lw == 2) {
-			int x,y,w,h;
-			r.getRect(&x, &y, &w, &h);
-			int x2 = x+w-1;
-			int y2 = y+h-1;
-
 			p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			int x,y,w,h;
+			scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+			const int x2 = x+w-1;
+			const int y2 = y+h-1;
 			
-			p->setPen(sunken ? opt->palette.light().color() : opt->palette.dark().color());
+			p->setPen(down ? opt->palette.light().color() : opt->palette.dark().color());
 			p->drawLine(x, y2, x2, y2);
 			p->drawLine(x2, y, x2, y2);
-			p->setPen(sunken ? opt->palette.mid().color() : opt->palette.light().color());
+			p->setPen(down ? opt->palette.mid().color() : opt->palette.light().color());
 			p->drawLine(x, y, x2, y);
 			p->drawLine(x, y, x, y2);
-			p->setPen(sunken ? opt->palette.midlight().color() : opt->palette.mid().color());
+			p->setPen(down ? opt->palette.midlight().color() : opt->palette.mid().color());
 			p->drawLine(x+1, y2-1, x2-1, y2-1);
 			p->drawLine(x2-1, y+1, x2-1, y2-1);
-			p->setPen(sunken ? opt->palette.dark().color() : opt->palette.midlight().color());
+			p->setPen(down ? opt->palette.dark().color() : opt->palette.midlight().color());
 			p->drawLine(x+1, y+1, x2-1, y+1);
 			p->drawLine(x+1, y+1, x+1, y2-1);
 			p->restore();
@@ -591,31 +539,23 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 
 	case PE_PanelMenuBar:
 	case PE_FrameDockWidget: {
-		int x,y,w,h;
-		r.getRect(&x, &y, &w, &h);
-		int x2 = x+w-1;
-		int y2 = y+h-1;
-
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		int x,y,w,h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		p->setPen(opt->palette.light().color());
-		p->drawLine(r.x(), r.y(), x2-1,  r.y());
-		p->drawLine(r.x(), r.y(), r.x(), y2-1);
+		p->drawLine(x, y, x2-1, y);
+		p->drawLine(x, y, x, y2-1);
 		p->setPen(opt->palette.dark().color());
-		p->drawLine(r.x(), y2, x2, y2);
-		p->drawLine(x2, r.y(), x2, y2);
-
-		if (isScaled)
-			p->translate(-0.5,-0.5);
+		p->drawLine(x, y2, x2, y2);
+		p->drawLine(x2, y, x2, y2);
 
 		// ### Qt should specify Style_Horizontal where appropriate
-		renderGradient( p, QRect(r.x()+1, r.y()+1, r.width()-2, r.height()-2),
+		renderGradient( p, QRect(x+1, y+1, w-2, h-2),
 						opt->palette.button().color(), 
-						(r.width() < r.height()) && (pe != PE_PanelMenuBar) );
+						(w < h) && (pe != PE_PanelMenuBar) );
 		p->restore();
 		
 		break;
@@ -628,10 +568,7 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 						!(opt->state & State_Horizontal));
 
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		const QRect r(scalePainter(p, opt->rect));
 
 		if ( !(opt->state & State_Horizontal) ) {
 			p->setPen(opt->palette.mid().color());
@@ -651,19 +588,14 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// TOOLBAR HANDLE
 	// -------------------------------------------------------------------
 	case PE_IndicatorToolBarHandle: {
-		int x = r.x(); int y = r.y();
-		int x2 = r.x() + r.width()-1;
-		int y2 = r.y() + r.height()-1;
-
+		renderGradient( p, opt->rect, opt->palette.button().color(), false);
 		p->save();
-		if (isScaled)
-			p->scale(inverseScale, inverseScale);
+		int x,y,w,h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
-		if (opt->state & State_Horizontal) {
-
-			renderGradient( p, r, opt->palette.button().color(), false);
-			if (isScaled)
-				p->translate(0.5, 0.5);
+		if (opt->state & State_Horizontal) {			
 			p->setPen(opt->palette.light().color());
 			p->drawLine(x+1, y+4, x+1, y2-4);
 			p->drawLine(x+3, y+4, x+3, y2-4);
@@ -673,12 +605,7 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 			p->drawLine(x+2, y+4, x+2, y2-4);
 			p->drawLine(x+4, y+4, x+4, y2-4);
 			p->drawLine(x+6, y+4, x+6, y2-4);
-
-		} else {
-				
-			renderGradient( p, r, opt->palette.button().color(), true);
-			if (isScaled)
-				p->translate(0.5, 0.5);
+		} else {				
 			p->setPen(opt->palette.light().color());
 			p->drawLine(x+4, y+1, x2-4, y+1);
 			p->drawLine(x+4, y+3, x2-4, y+3);
@@ -688,7 +615,6 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 			p->drawLine(x+4, y+2, x2-4, y+2);
 			p->drawLine(x+4, y+4, x2-4, y+4);
 			p->drawLine(x+4, y+6, x2-4, y+6);
-
 		}
 		p->restore();
 		break;
@@ -743,11 +669,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		}
 
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
-		if ( opt->state & State_Sunken )
+		const QRect r(scalePainter(p, opt->rect));
+		if ( down )
 			p->translate( pixelMetric( PM_ButtonShiftHorizontal ),
 						  pixelMetric( PM_ButtonShiftVertical ) );
 
@@ -778,16 +701,8 @@ void
 KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 						  QPainter *p, const QWidget *widget) const
 {
-	const qreal dpr = getDpr(p);
-	const qreal inverseScale = qreal(1) / dpr;
-	QRect r; // Drawing rectangle for elements which must not be scaled
-	bool isScaled = false;
-	if (!qFuzzyCompare(dpr, qreal(1))) {
-		isScaled = true;
-	    r = getScaledRect(opt->rect, dpr);
-	} else {
-		r = opt->rect;
-	}
+	if (!p || !opt)
+		return;
 
 	bool down = opt->state & State_Sunken;
 	bool on   = opt->state & State_On;
@@ -800,19 +715,14 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const QStyleOptionHeader *hdr = qstyleoption_cast<const QStyleOptionHeader *>(opt);
 		if (!hdr)
 			break;
-		bool horizontal = hdr->orientation == Qt::Horizontal;
-
-		int x,y,w,h;
-		r.getRect(&x, &y, &w, &h);
-		bool sunken = on || down;
-		int x2 = x+w-1;
-		int y2 = y+h-1;
+		const bool horizontal = hdr->orientation == Qt::Horizontal;
 
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		int x,y,w,h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const bool sunken = on || down;
+		int x2 = x+w-1;
+		int y2 = y+h-1;
 
 		// Bevel
 		p->setPen(sunken ? opt->palette.mid().color() : opt->palette.light().color());
@@ -824,9 +734,6 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		p->setPen(opt->palette.shadow().color());
 		p->drawLine(x, y2, x2, y2);
 		p->drawLine(x2, y, x2, y2);
-
-		if (isScaled)
-			p->translate(-0.5,-0.5);
 		
 		if (sunken)
 			p->fillRect(x+1, y+1, w-3, h-3, opt->palette.button());
@@ -852,18 +759,15 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, nullptr);
 
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		const QRect r(scalePainter(p, opt->rect));
 
 		if ( m_styleType != B3 ) {
 			// HighColor & Default scrollbar
 			if (flags & State_Horizontal) {
 				if (r.height() >= 15) {
-					int x = r.x()+3;
-					int y = r.y() + (r.height()-7)/2;
-					int x2 = r.right()-3;
+					const int x = r.x()+3;
+					const int y = r.y() + (r.height()-7)/2;
+					const int x2 = r.right()-3;
 					p->setPen(opt->palette.light().color());
 					p->drawLine(x, y, x2, y);
 					p->drawLine(x, y+3, x2, y+3);
@@ -876,9 +780,9 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				}
 			} else {
 				if (r.width() >= 15) {
-					int y = r.y()+3;
-					int x = r.x() + (r.width()-7)/2;
-					int y2 = r.bottom()-3;
+					const int y = r.y()+3;
+					const int x = r.x() + (r.width()-7)/2;
+					const int y2 = r.bottom()-3;
 					p->setPen(opt->palette.light().color());
 					p->drawLine(x, y, x, y2);
 					p->drawLine(x+3, y, x+3, y2);
@@ -902,7 +806,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				int x = r.x() + (r.width()-7) / 2;
 				int y = r.y() + (r.height() - (buttons * 5) -
 								 (buttons-1)) / 2;
-				int x2 = x + 7;
+				const int x2 = x + 7;
 					
 				for ( int i=0; i<buttons; i++, y+=6 )
 				{
@@ -926,7 +830,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				int x = r.x() + (r.width() - (buttons * 5) -
 								 (buttons-1)) / 2;
 				int y = r.y() + (r.height()-7) / 2;
-				int y2 = y + 7;
+				const int y2 = y + 7;
 					
 				for ( int i=0; i<buttons; i++, x+=6 )
 				{
@@ -949,56 +853,41 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 	case CE_ScrollBarAddPage:
 	case CE_ScrollBarSubPage: {
-		int x, y, w, h;
-		r.getRect(&x, &y, &w, &h);
-		int x2 = x+w-1;
-		int y2 = y+h-1;
-		
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		int x, y, w, h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		if ( m_styleType != B3 ) {
-			// HighColor & Default scrollbar
-				
+			// HighColor & Default scrollbar				
 			p->setPen(opt->palette.shadow().color());
 				
 			if (opt->state & State_Horizontal) {
 				p->drawLine(x, y, x2, y);
 				p->drawLine(x, y2, x2, y2);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				renderGradient(p, QRect(x, y+1, w, h-2),
 							   opt->palette.mid().color(), false);
 			} else {
 				p->drawLine(x, y, x, y2);
 				p->drawLine(x2, y, x2, y2);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				renderGradient(p, QRect(x+1, y, w-2, h),
 							   opt->palette.mid().color(), true);
 			}	
 		} else {
-			// B3 scrollbar
-				
+			// B3 scrollbar				
 			p->setPen( opt->palette.mid().color() );
 				
 			if (opt->state & State_Horizontal) {
 				p->drawLine(x, y, x2, y);
 				p->drawLine(x, y2, x2, y2);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				p->fillRect( QRect(x, y+1, w, h-2), 
-							 opt->state & State_Sunken ? opt->palette.button().color() : opt->palette.midlight() );
+							 down ? opt->palette.button().color() : opt->palette.midlight() );
 			} else {
 				p->drawLine(x, y, x, y2);
 				p->drawLine(x2, y, x2, y2);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				p->fillRect( QRect(x+1, y, w-2, h), 
-							 opt->state & State_Sunken ? opt->palette.button().color() : opt->palette.midlight() );
+							 down ? opt->palette.button().color() : opt->palette.midlight() );
 			}
 		}
 		p->restore();
@@ -1014,6 +903,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	    btn.state = (opt->state & State_Enabled) | ((opt->state & State_Sunken) ? State_Sunken : State_Raised);
 		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, nullptr);
 
+		// Draw the arrow
 		QStyleOption arrow;
 		arrow.palette = opt->palette;
 		arrow.rect = opt->rect;
@@ -1048,7 +938,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if (!button)
 			break;
 
-		bool active = button->state & (State_On | State_Sunken);
+		bool active = on || down;
 
 		QRect textRect = button->rect;
 		int tf = Qt::AlignVCenter | Qt::TextShowMnemonic;
@@ -1073,7 +963,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			if (button->state & State_On)
 				state = QIcon::On;
 
-			QPixmap pixmap = button->icon.pixmap(button->iconSize, dpr, mode, state);
+			QPixmap pixmap = button->icon.pixmap(button->iconSize, getDpr(p), mode, state);
 			int pixmapWidth = pixmap.width() / pixmap.devicePixelRatio();
 			int pixmapHeight = pixmap.height() / pixmap.devicePixelRatio();
 			int labelWidth = pixmapWidth;
@@ -1138,15 +1028,12 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const QStyleOptionTab *tb = qstyleoption_cast<const QStyleOptionTab *>(opt);
 		if (!tb)
 			break;
-		QTabBar::Shape tbs = tb->shape;
-		bool selected      = tb->state & State_Selected;
-		int x = r.x(), y=r.y(), bottom=r.bottom(), right=r.right();
 
 		p->save();
-		if (isScaled) {
-			p->scale(inverseScale, inverseScale);
-			p->translate(0.5, 0.5);
-		}
+		const QTabBar::Shape tbs = tb->shape;
+		const bool selected = tb->state & State_Selected;
+		const QRect r(scalePainter(p, opt->rect));
+		int x = r.x(), y=r.y(), bottom=r.bottom(), right=r.right();
 
 		switch (tbs) {
 		case QTabBar::RoundedNorth: {
@@ -1173,11 +1060,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(x+4, y+2, right-1, y+2);
 				p->drawLine(x+3, y+3, right-1, y+3);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				p->fillRect(x+2, y+4, r.width()-3, r.height()-6, tb->palette.mid());
-				if (isScaled)
-					p->translate(0.5,0.5);
 
 				p->setPen(tb->palette.light().color());
 				p->drawLine(x, bottom-1, right, bottom-1);
@@ -1212,11 +1095,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(x+4, bottom-2, right-1, bottom-2);
 				p->drawLine(x+3, bottom-3, right-1, bottom-3);
-				if (isScaled)
-					p->translate(-0.5,-0.5);
 				p->fillRect(x+2, y+2, r.width()-3, r.height()-6, tb->palette.mid());
-				if (isScaled)
-					p->translate(0.5,0.5);
 				p->translate(0,1);
 				p->setPen(tb->palette.dark().color());
 				p->drawLine(x, y, right, y);
@@ -1332,7 +1211,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if (!menuitem)
 			break;	   
 
-		if ((menuitem->state & State_Enabled) && (menuitem->state & State_Selected)) // TODO: draw the non-selected background
+		if ((menuitem->state & State_Enabled) && (menuitem->state & State_Selected))
 			qDrawShadePanel(p, menuitem->rect, menuitem->palette, true,
 							1, &menuitem->palette.midlight());
 		else
@@ -1359,26 +1238,21 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const int tab = menuitem->reservedShortcutWidth;
 		const int checkcol = qMax<int>(menuitem->maxIconWidth, 20);
 		const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
-		const int itemHMargin  = MENU_HMARGIN;
+		constexpr int itemHMargin  = MENU_HMARGIN;
 		const int itemFrame    = 1;
-		const int arrowHMargin = MENU_ARROW_HMARGIN;
+		constexpr int arrowHMargin = MENU_ARROW_HMARGIN;
 		
-		bool enabled = menuitem->state & State_Enabled;
-		bool checked = menuitem->checkType != QStyleOptionMenuItem::NotCheckable
+		const bool enabled = menuitem->state & State_Enabled;
+		const bool checked = menuitem->checkType != QStyleOptionMenuItem::NotCheckable
 			? menuitem->checked : false;
-		bool active = menuitem->state & State_Selected;
-		bool reverse = (menuitem->direction == Qt::RightToLeft);
+		const bool active = menuitem->state & State_Selected;
+		const bool reverse = (menuitem->direction == Qt::RightToLeft);
 
 		// Separator
 		if ( menuitem->menuItemType == QStyleOptionMenuItem::Separator ) {
 			p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
-
 			int x,y,w,h;
-			r.getRect(&x,&y,&w,&h);
+			scalePainter(p, opt->rect).getRect(&x,&y,&w,&h);
 			p->setPen( menuitem->palette.dark().color() );
 			p->drawLine( x, y, x+w, y );
 			p->setPen( menuitem->palette.light().color() );
@@ -1422,7 +1296,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				mode = QIcon::Active;
 			const auto size = proxy()->pixelMetric(PM_SmallIconSize, opt, widget);
 			const auto state = checked ? QIcon::On : QIcon::Off;
-			QPixmap pixmap = menuitem->icon.pixmap(QSize(size,size), dpr, mode, state);
+			QPixmap pixmap = menuitem->icon.pixmap(QSize(size,size), getDpr(p), mode, state);
 			QRect pmr(QPoint(0, 0), pixmap.size() / pixmap.devicePixelRatio());
 			pmr.moveCenter(cr.center());
 			p->setPen(menuitem->palette.text().color());
@@ -1666,10 +1540,6 @@ void
 KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
 								   QPainter *p, const QWidget *widget) const
 {
-	const qreal dpr = getDpr(p);
-	const qreal inverseScale = qreal(1) / dpr;
-	bool isScaled = qFuzzyCompare(dpr, qreal(1)) ? false : true;
-
 	switch (control) {
 	// COMBOBOX
 	// -------------------------------------------------------------------
@@ -1678,7 +1548,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		if (!combobox)
 			break;
 		
-		bool sunken = (combobox->state & (State_On | State_Sunken));
+		const bool sunken = (combobox->state & (State_On | State_Sunken));
 
 		// QRect's corresponding to combobox frame, arrow, and entry field
 		QRect frame, arrow, field;
@@ -1688,16 +1558,11 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 
 		// Draw combobox frame
 		if ((opt->subControls & SC_ComboBoxFrame) && frame.isValid()) {
-			int x,y,w,h;
-			getScaledRect(frame, dpr).getRect(&x,&y,&w,&h);
-			int x2 = x+w-1;
-			int y2 = y+h-1;
-
 			p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			int x,y,w,h;
+			scalePainter(p, frame).getRect(&x,&y,&w,&h);
+			const int x2 = x+w-1;
+			const int y2 = y+h-1;
 
 			p->setPen(combobox->palette.shadow().color());
 			p->drawLine(x+1, y, x2-1, y);
@@ -1711,13 +1576,9 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			p->drawPoint(x,y2);
 			p->drawPoint(x2,y);
 			p->drawPoint(x2,y2);
-
-			if (isScaled)
-				p->translate(-0.5,-0.5);			
+			
 			renderGradient( p, QRect(x+2, y+2, w-4, h-4),
 							combobox->palette.button().color(), false);
-			if (isScaled)
-				p->translate(0.5,0.5);
 
 			p->setPen(sunken ? combobox->palette.light().color() : combobox->palette.mid().color());
 			p->drawLine(x2-1, y+2, x2-1, y2-1);
@@ -1762,13 +1623,15 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		if (!slider)
 			break;
 
-		bool horizontal = slider->orientation == Qt::Horizontal;
+		const bool horizontal = slider->orientation == Qt::Horizontal;
 
 		// Draw groove
 		if (slider->subControls & SC_SliderGroove) {
-			QRect r = getScaledRect(proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget), dpr);
-			int gcenter = (horizontal ? r.height() : r.width()) / 2;
-
+			p->save();
+			const QRect r(scalePainter(p,
+									   proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget)));
+										
+			const int gcenter = (horizontal ? r.height() : r.width()) / 2;
 			QRect gr;
 			if (horizontal)
 				gr = QRect(r.x(), r.y()+gcenter-3, r.width(), 7);
@@ -1777,24 +1640,14 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 
 			int x,y,w,h;
 			gr.getRect(&x, &y, &w, &h);
-			int x2=x+w-1;
-			int y2=y+h-1;
-
-			p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			const int x2=x+w-1;
+			const int y2=y+h-1;
 
 			p->setPen(slider->palette.dark().color());
 			p->drawLine(x+2, y, x2-2, y);
 			p->drawLine(x, y+2, x, y2-2);
-			if (isScaled)
-				p->translate(-0.5,-0.5);
 			p->fillRect(x+2,y+2,w-4, h-4, 
 						(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
-			if (isScaled)
-				p->translate(0.5, 0.5);
 			p->setPen(slider->palette.shadow().color());
 			p->drawRect(x+1, y+1, w-3, h-3);
 			p->setPen(slider->palette.light().color());
@@ -1802,23 +1655,17 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			p->drawPoint(x2-1,y2-1);
 			p->drawLine(x2, y+2, x2, y2-2);
 			p->drawLine(x+2, y2, x2-2, y2);
-
 			p->restore();
 		}
 
 		// Draw the handle
 		if (slider->subControls & SC_SliderHandle) {
-			QRect r = getScaledRect(proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget), dpr);
-			int x,y,w,h;
-			r.getRect(&x, &y, &w, &h);
-			int x2 = x+w-1;
-			int y2 = y+h-1;
-
 			p->save();
-			if (isScaled) {
-				p->scale(inverseScale, inverseScale);
-				p->translate(0.5, 0.5);
-			}
+			int x,y,w,h;
+			scalePainter(p,
+						 proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget)).getRect(&x, &y, &w, &h);
+			const int x2 = x+w-1;
+			const int y2 = y+h-1;
 
 			p->setPen(slider->palette.mid().color());
 			p->drawLine(x+1, y, x2-1, y);
@@ -1839,12 +1686,9 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			p->setPen(slider->palette.mid().color());
 			p->drawLine(x+3, y2-2, x2-2, y2-2);
 			p->drawLine(x2-2, y+3, x2-2, y2-2);
-			if (isScaled)
-				p->translate(-0.5,-0.5);
+
 			renderGradient(p, QRect(x+3, y+3, w-6, h-6), 
 						   slider->palette.button().color(), !horizontal);
-			if (isScaled)
-				p->translate(0.5, 0.5);
 
 			// Paint riffles
 			if (horizontal) {
