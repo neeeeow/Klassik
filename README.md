@@ -19,7 +19,7 @@ A modern recreation of the classic KDE 3 desktop experience for KDE Plasma 6, bu
 
 ## Requirements
 Requires KDE Plasma 6.4 or later. For compilation, the following C++ development libraries are required:
-- **Qt 6:** `Core`, `Widgets`, `Qml`, `Quick`, `QuickPrivate`
+- **Qt 6:** `Core`, `Widgets`, `WidgetsPrivate`, `Qml`, `Quick`, `QuickPrivate`
 - **KDE Frameworks 6:** `I18n`, `Service`, `KIO`, `Config`, `CoreAddons`, `IconThemes`, `XmlGui`, `WidgetsAddons`, `Notifications`, `ColorScheme`
 - **KDE Plasma 6:** `Plasma`, `PlasmaQuick`, `PlasmaActivities`, `PlasmaActivitiesStats`, `LibKWorkspace`, `KDecoration3`
 

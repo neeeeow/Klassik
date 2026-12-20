@@ -16,6 +16,9 @@
 #include <QStyleOption>
 
 #include <qdrawutil.h>
+#define slots Q_SLOTS
+#include <private/qcommonstyle_p.h>
+#undef slots
 
 // constants used for calculating menu item geometry
 #define MENU_HMARGIN 3
@@ -133,9 +136,7 @@ colorBitmaps(QPainter *p, const QPalette &palette, int x, int y, int w,
 }
 
 KlassikStyle::KlassikStyle(StyleType type)
-	: QCommonStyle(), m_styleType(type)
-{
-}
+	: QCommonStyle(), m_styleType(type) {}
 
 void
 KlassikStyle::polish(QWidget *widget)
@@ -168,7 +169,7 @@ KlassikStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
 }
 
 void
-KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt,
+KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 							QPainter *p, const QWidget *widget) const
 {
 	if (!p || !opt)
@@ -181,6 +182,9 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// BUTTONS
 	// -------------------------------------------------------------------
 	case PE_FrameDefaultButton: {
+		if (opt->rect.isEmpty())
+			break;
+		
 		p->save();
 		int x1, y1, x2, y2;
 		scalePainter(p, opt->rect).getCoords( &x1, &y1, &x2, &y2 );
@@ -198,13 +202,15 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 
 	case PE_IndicatorButtonDropDown:
 	case PE_PanelButtonTool: {
+		if (opt->rect.isEmpty())
+			break;
 		p->save();
 		
 		const bool sunken = on || down;
 		int  x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
-		int x2 = x+w-1;
-		int y2 = y+h-1;
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		// Outer frame (round style)
 		p->setPen(opt->palette.shadow().color());
@@ -230,6 +236,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// PUSH BUTTON
 	// -------------------------------------------------------------------
 	case PE_PanelButtonCommand: {
+		if (opt->rect.isEmpty())
+			break;
 		const bool sunken = on || down;
 		const bool flat = !(opt->state & (State_Raised | State_Sunken));
 
@@ -295,6 +303,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// BEVELS
 	// -------------------------------------------------------------------
 	case PE_PanelButtonBevel: {
+		if (opt->rect.isEmpty())
+			break;
 		p->save();			
 
 		int x,y,w,h;		
@@ -327,13 +337,12 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		p->restore();
 		break;
 	}
-
 		
 	// FOCUS RECT
 	// -------------------------------------------------------------------
 	case PE_FrameFocusRect: {
 		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
-		if (!fropt)
+		if (!fropt || fropt->rect.isEmpty())
 			break;
 		p->save();
 		const QRect r(scalePainter(p, opt->rect));
@@ -356,11 +365,12 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		p->restore();
 		break;
 	}
-
 		
 	// CHECKBOX (indicator)
 	// -------------------------------------------------------------------
 	case PE_IndicatorCheckBox: {
+		if (opt->rect.isEmpty())
+			break;
 		const bool enabled  = opt->state & State_Enabled;
 		const bool nochange = opt->state & State_NoChange;
 			
@@ -502,8 +512,13 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 		if (!fopt)
 			break;
 		
-		const int lw = fopt->lineWidth;
+		const int lw = (pe == PE_Frame) // PE_Frame must always use PM_DefaultFrameWidth
+			? pixelMetric(PM_DefaultFrameWidth, opt, widget)
+			: fopt->lineWidth;
 		if (lw == 2) {
+			if (opt->rect.isEmpty())
+				break;
+			
 			p->save();
 			int x,y,w,h;
 			scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
@@ -536,9 +551,10 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 
 	// MENU / TOOLBAR PANEL
     // -------------------------------------------------------------------
-
 	case PE_PanelMenuBar:
 	case PE_FrameDockWidget: {
+		if (opt->rect.isEmpty())
+			break;
 		p->save();
 		int x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
@@ -564,6 +580,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// TOOLBAR SEPARATOR
 	// -------------------------------------------------------------------
 	case PE_IndicatorToolBarSeparator: {
+		if (opt->rect.isEmpty())
+			break;
 		renderGradient( p, opt->rect, opt->palette.button().color(),
 						!(opt->state & State_Horizontal));
 
@@ -588,6 +606,8 @@ KlassikStyle::drawPrimitive(QStyle::PrimitiveElement pe, const QStyleOption *opt
 	// TOOLBAR HANDLE
 	// -------------------------------------------------------------------
 	case PE_IndicatorToolBarHandle: {
+		if (opt->rect.isEmpty())
+			break;
 		renderGradient( p, opt->rect, opt->palette.button().color(), false);
 		p->save();
 		int x,y,w,h;
@@ -713,7 +733,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// -------------------------------------------------------------------
 	case CE_HeaderSection: {
 		const QStyleOptionHeader *hdr = qstyleoption_cast<const QStyleOptionHeader *>(opt);
-		if (!hdr)
+		if (!hdr || hdr->rect.isEmpty())
 			break;
 		const bool horizontal = hdr->orientation == Qt::Horizontal;
 
@@ -721,8 +741,8 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		int x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
 		const bool sunken = on || down;
-		int x2 = x+w-1;
-		int y2 = y+h-1;
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		// Bevel
 		p->setPen(sunken ? opt->palette.mid().color() : opt->palette.light().color());
@@ -853,6 +873,8 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 	case CE_ScrollBarAddPage:
 	case CE_ScrollBarSubPage: {
+		if (opt->rect.isEmpty())
+			break;
 		p->save();
 		int x, y, w, h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
@@ -909,14 +931,22 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		arrow.rect = opt->rect;
 		arrow.state = opt->state;
 		
+		// Determine arrow PE to use
+		const bool reverse = (opt->direction == Qt::RightToLeft);
 		PrimitiveElement pe;
-		if (control == CE_ScrollBarAddLine)
-			pe = (opt->state & State_Horizontal) ? PE_IndicatorArrowRight : PE_IndicatorArrowDown;
-		else
-			pe = (opt->state & State_Horizontal) ? PE_IndicatorArrowLeft : PE_IndicatorArrowUp;
+		if (opt->state & State_Horizontal) {
+			if (control == CE_ScrollBarAddLine)
+				pe = reverse ? PE_IndicatorArrowLeft : PE_IndicatorArrowRight;
+			else
+				pe = reverse ? PE_IndicatorArrowRight : PE_IndicatorArrowLeft;
+		} else {
+			if (control == CE_ScrollBarAddLine)
+				pe = PE_IndicatorArrowDown;
+			else
+				pe = PE_IndicatorArrowUp;
+		}
 
-		proxy()->drawPrimitive(pe, &arrow, p, nullptr);
-		
+		proxy()->drawPrimitive(pe, &arrow, p, nullptr);		
 		break;
 	}
 
@@ -938,16 +968,15 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if (!button)
 			break;
 
-		bool active = on || down;
+		const bool active = on || down;
 
 		QRect textRect = button->rect;
 		int tf = Qt::AlignVCenter | Qt::TextShowMnemonic;
 		if (!proxy()->styleHint(SH_UnderlineShortcut, button, widget))
 			tf |= Qt::TextHideMnemonic;
-
 		
 		if (button->features & QStyleOptionButton::HasMenu) {
-			int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
+			const int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
 			if (button->direction == Qt::LeftToRight)
 				textRect = textRect.adjusted(0, 0, -indicatorSize, 0);
 			else
@@ -963,21 +992,20 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			if (button->state & State_On)
 				state = QIcon::On;
 
-			QPixmap pixmap = button->icon.pixmap(button->iconSize, getDpr(p), mode, state);
-			int pixmapWidth = pixmap.width() / pixmap.devicePixelRatio();
-			int pixmapHeight = pixmap.height() / pixmap.devicePixelRatio();
+			const QPixmap pixmap = button->icon.pixmap(button->iconSize, getDpr(p), mode, state);
+			const int pixmapWidth = pixmap.width() / pixmap.devicePixelRatio();
+			const int pixmapHeight = pixmap.height() / pixmap.devicePixelRatio();
 			int labelWidth = pixmapWidth;
-			int labelHeight = pixmapHeight;
-			int iconSpacing = 4;//### 4 is currently hardcoded in QPushButton::sizeHint()
+			const int labelHeight = pixmapHeight;
+			const int iconSpacing = 4;//### 4 is currently hardcoded in QPushButton::sizeHint()
 			if (!button->text.isEmpty()) {
-				int textWidth = button->fontMetrics.boundingRect(opt->rect, tf, button->text).width();
+				const int textWidth = button->fontMetrics.boundingRect(opt->rect, tf, button->text).width();
 				labelWidth += (textWidth + iconSpacing);
 			}
 
 			QRect iconRect = QRect(textRect.x() + (textRect.width() - labelWidth) / 2,
 								   textRect.y() + (textRect.height() - labelHeight) / 2,
 								   pixmapWidth, pixmapHeight);
-
 			iconRect = visualRect(button->direction, textRect, iconRect);
 
 			if (button->direction == Qt::RightToLeft)
@@ -985,16 +1013,11 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			else
 				textRect.setLeft(iconRect.left() + iconRect.width() + iconSpacing / 2);
 
-			// qt_format_text reverses again when  painter->layoutDirection is also RightToLeft
-			if (p->layoutDirection() == button->direction)
-				tf |= Qt::AlignLeft;
-			else
-				tf |= Qt::AlignRight;
-
+			tf |= visualAlignment(button->direction, Qt::AlignLeft);
 			if (active)
 				iconRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, opt, widget),
 								   proxy()->pixelMetric(PM_ButtonShiftVertical, opt, widget));
-			p->drawPixmap(iconRect, pixmap);
+			proxy()->drawItemPixmap(p, iconRect, Qt::AlignCenter, pixmap);	
 		} else {
 			tf |= Qt::AlignHCenter;
 		}
@@ -1026,7 +1049,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// -------------------------------------------------------------------
 	case CE_TabBarTabShape: {
 		const QStyleOptionTab *tb = qstyleoption_cast<const QStyleOptionTab *>(opt);
-		if (!tb)
+		if (!tb || tb->rect.isEmpty())
 			break;
 
 		p->save();
@@ -1208,7 +1231,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	case CE_MenuBarItem:
 	{
 		const QStyleOptionMenuItem *menuitem = qstyleoption_cast<const QStyleOptionMenuItem *>(opt);
-		if (!menuitem)
+		if (!menuitem || menuitem->rect.isEmpty())
 			break;	   
 
 		if ((menuitem->state & State_Enabled) && (menuitem->state & State_Selected))
@@ -1232,7 +1255,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// -------------------------------------------------------------------
 	case CE_MenuItem: {
 		const QStyleOptionMenuItem *menuitem = qstyleoption_cast<const QStyleOptionMenuItem *>(opt);
-		if (!menuitem)
+		if (!menuitem || menuitem->rect.isEmpty())
 			break;
 
 		const int tab = menuitem->reservedShortcutWidth;
@@ -1364,8 +1387,15 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		
 	case CE_ProgressBarContents: {
 		const QStyleOptionProgressBar *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
-		if (!bar)
-			break;		
+		if (!bar || bar->rect.isEmpty())
+			break;
+		
+#if QT_CONFIG(animation)		
+		// private class
+		const auto *d = static_cast<const QCommonStylePrivate *>(d_ptr.data());
+		if (!d)
+			break;
+#endif	
 
 		// progress bar properties
 		const bool indeterminate = (bar->minimum == 0 && bar->maximum == 0);
@@ -1382,28 +1412,36 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			int start, length, remains;
 			length = qBound(1, (horizontal ? w : h) / 2, 25);
 			remains = qMax((horizontal ? w : h) - length, 1);
-			start = bar->progress % (remains * 2);
+			start = qMax(0, bar->progress) % (remains * 2);
 			if (start > remains)
 				start = 2 * remains - start;
+
+#if QT_CONFIG(animation)
+			if (auto *anim = qobject_cast<QProgressStyleAnimation *>(d->animation(opt->styleObject)))
+				start = anim->progressStep(remains);
+			else if (opt->styleObject)
+				d->startAnimation(new QProgressStyleAnimation(d->animationFps, opt->styleObject));
+#endif
 
 			if (horizontal)
 				progressBar = visualRect( bar->direction, bar->rect,
 										  QRect(x + start, y, length, h) );
 			else
 				progressBar.setRect(x, y + start, w, length);
-				
 		} else {
-			const int progress = qMax(bar->progress, bar->minimum);
+#if QT_CONFIG(animation)
+			d->stopAnimation(opt->styleObject);
+#endif
+			const int progress = qBound(bar->minimum, bar->progress, qMax(bar->minimum, bar->maximum));
 			const qint64 totalSteps = qMax(Q_INT64_C(1), qint64(bar->maximum) - bar->minimum);
-            const qint64 progressSteps = qint64(progress) - bar->minimum;
-            const int length = static_cast<int>(progressSteps * (horizontal ? w : h) / totalSteps);
+			const qint64 progressSteps = qint64(progress) - bar->minimum;
+			const int length = progressSteps * (horizontal ? w : h) / totalSteps;
 
 			if (horizontal)
 				progressBar = visualRect( bar->direction, bar->rect,
 										  QRect(x, y, length, h) );
 			else
-				progressBar.setRect(x,y,w,length);
-			
+				progressBar.setRect(x, y + h - length, w, length);	
 		}
 
 		// Invert the progress bar if needed
@@ -1429,52 +1467,62 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 	case CE_ProgressBarLabel: {
 		const QStyleOptionProgressBar *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
-		if (!bar)
+		if (!bar || bar->text.isEmpty() || bar->rect.isEmpty())
 			break;
 
 		const QRect &rect = bar->rect;
+		const QColor textColor = bar->palette.text().color();
+		const QColor highlightedTextColor = bar->palette.highlightedText().color();
+		const QTextOption textOpt(Qt::AlignAbsolute | Qt::AlignHCenter | Qt::AlignVCenter);
+
+		if (bar->minimum == 0 && bar->maximum == 0) {
+			p->save();
+			p->setPen(textColor);
+			p->drawText(rect, bar->text, textOpt);
+			p->restore();
+			break;
+		}
+
 		QRect leftRect = rect;
 		QRect rightRect = rect;
-		QColor textColor = bar->palette.text().color();
-		QColor highlightedTextColor = bar->palette.highlightedText().color();
 
 		const bool vertical = !(bar->state & QStyle::State_Horizontal);
 		const bool inverted = bar->invertedAppearance;
 		const bool reverse = (bar->direction == Qt::RightToLeft) ^ inverted;
+		const int progress = qBound(bar->minimum, bar->progress, qMax(bar->minimum, bar->maximum));
 		const qint64 totalSteps = qMax(Q_INT64_C(1), qint64(bar->maximum) - bar->minimum);
-		const qint64 progressSteps = qint64(bar->progress) - bar->minimum;
-		const int progressIndicatorPos = static_cast<int>(progressSteps * (vertical ? rect.height() : rect.width()) / totalSteps);
+		const qint64 progressSteps = qint64(progress) - bar->minimum;
+		const int progressIndicatorPos = progressSteps * (vertical ? rect.height() : rect.width()) / totalSteps;
 
 		if (vertical) {
-			if (progressIndicatorPos >= 0 && progressIndicatorPos <= rect.height()) {
-				if (inverted) {
-					leftRect.setHeight(progressIndicatorPos);
-					rightRect.setY(rect.y() + progressIndicatorPos);
-				} else {
-					leftRect.setHeight(rect.height() - progressIndicatorPos);
-					rightRect.setY(rect.y() + rect.height() - progressIndicatorPos);
-				}
+			if (inverted) {
+				leftRect.setHeight(progressIndicatorPos);
+				rightRect.setY(rect.y() + progressIndicatorPos);
+			} else {
+				leftRect.setHeight(rect.height() - progressIndicatorPos);
+				rightRect.setY(rect.y() + rect.height() - progressIndicatorPos);
 			}
 		} else {
-			if (progressIndicatorPos >= 0 && progressIndicatorPos <= rect.width()) {
-				if (reverse) {
-					leftRect.setWidth(rect.width() - progressIndicatorPos);
-					rightRect.setX(rect.x() + rect.width() - progressIndicatorPos);
-				} else {
-					leftRect.setWidth(progressIndicatorPos);
-					rightRect.setX(rect.x() + progressIndicatorPos);
-				}
+			if (reverse) {
+				leftRect.setWidth(rect.width() - progressIndicatorPos);
+				rightRect.setX(rect.x() + rect.width() - progressIndicatorPos);
+			} else {
+				leftRect.setWidth(progressIndicatorPos);
+				rightRect.setX(rect.x() + progressIndicatorPos);
 			}
 		}
 
-		const auto firstIsHighlightedColor = (vertical && !inverted) || (!vertical && reverse);
+		const bool firstIsHighlightedColor = (vertical && !inverted) || (!vertical && reverse);
 		p->save();
-		p->setClipRect(rightRect);
+		p->setClipRect(rightRect, Qt::IntersectClip);
 		p->setPen(firstIsHighlightedColor ? highlightedTextColor : textColor);
-		p->drawText(rect, bar->text, QTextOption(Qt::AlignAbsolute | Qt::AlignHCenter | Qt::AlignVCenter));
+		p->drawText(rect, bar->text, textOpt);
+		p->restore();
+
+		p->save();
+		p->setClipRect(leftRect, Qt::IntersectClip);
 		p->setPen(firstIsHighlightedColor ? textColor : highlightedTextColor);
-		p->setClipRect(leftRect);
-		p->drawText(rect, bar->text, QTextOption(Qt::AlignAbsolute | Qt::AlignHCenter | Qt::AlignVCenter));
+		p->drawText(rect, bar->text, textOpt);
 		p->restore();
 
 		break;

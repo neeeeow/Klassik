@@ -23,6 +23,7 @@ include(ECMQmlModule)
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
   Core
   Widgets
+  WidgetsPrivate
   Qml
   Quick
   QuickPrivate

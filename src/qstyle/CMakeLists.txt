@@ -8,7 +8,8 @@ set_target_properties(klassik-style PROPERTIES
 )
 
 target_link_libraries(klassik-style PRIVATE
-  Qt6::Widgets
+  Qt::Widgets
+  Qt::WidgetsPrivate
 )
 
 install(TARGETS klassik-style DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)
