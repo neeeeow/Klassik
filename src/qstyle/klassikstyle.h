@@ -28,7 +28,9 @@ public:
 	explicit KlassikStyle(StyleType type = Default);
 
 	using QCommonStyle::polish;
+	using QCommonStyle::unpolish;
 	void polish(QWidget *widget) override;
+	void unpolish(QWidget *widget) override;
 
 	void drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 					   QPainter *p, const QWidget *widget = nullptr) const override;

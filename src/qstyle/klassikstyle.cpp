@@ -148,6 +148,15 @@ KlassikStyle::polish(QWidget *widget)
 }
 
 void
+KlassikStyle::unpolish(QWidget *widget)
+{
+	if (widget && widget->inherits("QAbstractButton"))
+		widget->setAttribute(Qt::WA_Hover, false);
+	
+	QCommonStyle::polish(widget);
+}
+
+void
 KlassikStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
 							 bool horizontal) const
 {
@@ -311,8 +320,8 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		const QRect r(scalePainter(p, opt->rect));
 		r.getRect(&x, &y, &w, &h);
 		const bool sunken = on || down;
-		int x2 = x+w-1;
-		int y2 = y+h-1;
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
 
 		// Outer frame
 		p->setPen(opt->palette.shadow().color());
@@ -336,35 +345,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 
 		p->restore();
 		break;
-	}
-		
-	// FOCUS RECT
-	// -------------------------------------------------------------------
-	case PE_FrameFocusRect: {
-		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
-		if (!fropt || fropt->rect.isEmpty())
-			break;
-		p->save();
-		const QRect r(scalePainter(p, opt->rect));
-			
-		p->setBackgroundMode(Qt::TransparentMode);
-		QColor bg_col = fropt->backgroundColor;
-		if (!bg_col.isValid())
-			bg_col = p->background().color();
-		// Create an "XOR" color.
-		QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
-						  (bg_col.green() ^ 0xff) & 0xff,
-						  (bg_col.blue() ^ 0xff) & 0xff);
-		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
-		p->setBrushOrigin(r.topLeft());
-		p->setPen(Qt::NoPen);
-		p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
-		p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
-		p->drawRect(r.left(), r.top(), 1, r.height());   // Left
-		p->drawRect(r.right(), r.top(), 1, r.height());  // Right
-		p->restore();
-		break;
-	}
+	}	   
 		
 	// CHECKBOX (indicator)
 	// -------------------------------------------------------------------
@@ -408,8 +389,9 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (!(opt->state & State_Off)) {
 			if (on) {
 				p->setPen(nochange ? opt->palette.dark().color() : opt->palette.text().color());
-				const int offset = w/2 - 3; // x and y offsets are the same since it's a square
-				p->drawPixmap(x+offset, y+offset, xBmp);
+				const int xoffset = w/2 - 3;
+				const int yoffset = h/2 - 3;
+				p->drawPixmap(x+xoffset, y+yoffset, xBmp);
 			}
 			else {
 				p->setPen(opt->palette.shadow().color());
@@ -464,8 +446,9 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 
 		p->save();
 		const QRect r(scalePainter(p, opt->rect));
-		int offset = r.width() / 2 - radio.width() / 2;		
-		p->drawPixmap(r.x() + offset, r.y() + offset, radio);
+		const int xoffset = r.width() / 2 - radio.width() / 2;
+		const int yoffset = r.height() / 2 - radio.height() / 2;	
+		p->drawPixmap(r.x() + xoffset, r.y() + yoffset, radio);
 		p->restore();
 		
 		break;
@@ -474,6 +457,9 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// DOCKWINDOW HANDLES
 	// -------------------------------------------------------------------
 	case PE_IndicatorDockWidgetResizeHandle: {
+		if (opt->rect.isEmpty())
+			break;
+		
 		p->save();
 		int x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
@@ -498,6 +484,34 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		p->drawLine(x+1, y2-1, x2-1, y2-1);
 
 		p->fillRect(x+3, y+3, w-5, h-5, opt->palette.window());
+		p->restore();
+		break;
+	}
+
+	// FOCUS RECT
+	// -------------------------------------------------------------------
+	case PE_FrameFocusRect: {
+		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
+		if (!fropt || fropt->rect.isEmpty())
+			break;
+		p->save();
+		const QRect r(scalePainter(p, opt->rect));
+			
+		p->setBackgroundMode(Qt::TransparentMode);
+		QColor bg_col = fropt->backgroundColor;
+		if (!bg_col.isValid())
+			bg_col = p->background().color();
+		// Create an "XOR" color.
+		QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
+						  (bg_col.green() ^ 0xff) & 0xff,
+						  (bg_col.blue() ^ 0xff) & 0xff);
+		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
+		p->setBrushOrigin(r.topLeft());
+		p->setPen(Qt::NoPen);
+		p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
+		p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
+		p->drawRect(r.left(), r.top(), 1, r.height());   // Left
+		p->drawRect(r.right(), r.top(), 1, r.height());  // Right
 		p->restore();
 		break;
 	}
@@ -646,6 +660,8 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_IndicatorArrowDown:
 	case PE_IndicatorArrowLeft:
 	case PE_IndicatorArrowRight: {
+		if (opt->rect.isEmpty())
+			break;
 		QPolygon a;
 
 		if ( m_styleType != B3 ) {
@@ -709,6 +725,21 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		p->restore();		
 		break;
 	}
+
+	// PROGRESS CHUNK
+	// -------------------------------------------------------------------
+	case PE_IndicatorProgressChunk: {
+		const bool horizontal = opt->state & State_Horizontal;
+		if (m_styleType == HighColor) {
+			QLinearGradient gradient(0, 0, horizontal ? 1 : 0, horizontal ? 0 : 1);
+			gradient.setCoordinateMode(QGradient::ObjectBoundingMode);
+			gradient.setColorAt(0, opt->palette.highlight().color().darker(150));
+			gradient.setColorAt(1, opt->palette.highlight().color().lighter(150));
+			p->fillRect(opt->rect, gradient);
+		} else
+			p->fillRect(opt->rect, opt->palette.highlight());
+		break;
+	}
 		
 	default: {
 		QCommonStyle::drawPrimitive(pe, opt, p, widget);
@@ -724,8 +755,8 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	if (!p || !opt)
 		return;
 
-	bool down = opt->state & State_Sunken;
-	bool on   = opt->state & State_On;
+	const bool down = opt->state & State_Sunken;
+	const bool on   = opt->state & State_On;
 
 	switch (control) {
 
@@ -953,11 +984,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// SPLITTER HANDLE
 	// -------------------------------------------------------------------
 	case CE_Splitter: {
-		QStyleOption handle;
-		handle.palette = opt->palette;
-		handle.rect = opt->rect;
-		handle.state = opt->state;
-		proxy()->drawPrimitive(PE_IndicatorDockWidgetResizeHandle, &handle, p, nullptr);		
+		proxy()->drawPrimitive(PE_IndicatorDockWidgetResizeHandle, opt, p, nullptr);		
 		break;
 	}
 
@@ -971,9 +998,14 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const bool active = on || down;
 
 		QRect textRect = button->rect;
-		int tf = Qt::AlignVCenter | Qt::TextShowMnemonic;
+		int tf = Qt::AlignCenter | Qt::TextShowMnemonic;
 		if (!proxy()->styleHint(SH_UnderlineShortcut, button, widget))
 			tf |= Qt::TextHideMnemonic;
+
+		// Shift button contents if pushed.
+		if (active)
+			textRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, opt, widget),
+							   proxy()->pixelMetric(PM_ButtonShiftVertical, opt, widget));
 		
 		if (button->features & QStyleOptionButton::HasMenu) {
 			const int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
@@ -984,7 +1016,6 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		}
 
 		if (!button->icon.isNull()) {
-			//Center both icon and text
 			QIcon::Mode mode = button->state & State_Enabled ? QIcon::Normal : QIcon::Disabled;
 			if (mode == QIcon::Normal && button->state & State_HasFocus)
 				mode = QIcon::Active;
@@ -995,35 +1026,27 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			const QPixmap pixmap = button->icon.pixmap(button->iconSize, getDpr(p), mode, state);
 			const int pixmapWidth = pixmap.width() / pixmap.devicePixelRatio();
 			const int pixmapHeight = pixmap.height() / pixmap.devicePixelRatio();
-			int labelWidth = pixmapWidth;
-			const int labelHeight = pixmapHeight;
-			const int iconSpacing = 4;//### 4 is currently hardcoded in QPushButton::sizeHint()
-			if (!button->text.isEmpty()) {
-				const int textWidth = button->fontMetrics.boundingRect(opt->rect, tf, button->text).width();
-				labelWidth += (textWidth + iconSpacing);
+
+			QRect iconRect;
+			if (button->text.isEmpty()) {
+				// Center the icon if there's no text
+				iconRect = QRect(textRect.x() + (textRect.width() - pixmapWidth) / 2,
+								 textRect.y() + (textRect.height() - pixmapHeight) / 2,
+								 pixmapWidth, pixmapHeight);
+			} else {
+				iconRect = QRect(textRect.x() + 4,
+								 textRect.y() + (textRect.height() - pixmapHeight) / 2,
+								 pixmapWidth, pixmapHeight);
+				iconRect = visualRect(button->direction, textRect, iconRect);
+
+				if (button->direction == Qt::RightToLeft)
+					textRect.setRight(textRect.right() - (pixmapWidth + 4));
+				else
+					textRect.setLeft(textRect.left() + pixmapWidth + 4);
 			}
 
-			QRect iconRect = QRect(textRect.x() + (textRect.width() - labelWidth) / 2,
-								   textRect.y() + (textRect.height() - labelHeight) / 2,
-								   pixmapWidth, pixmapHeight);
-			iconRect = visualRect(button->direction, textRect, iconRect);
-
-			if (button->direction == Qt::RightToLeft)
-				textRect.setRight(iconRect.left() - iconSpacing / 2);
-			else
-				textRect.setLeft(iconRect.left() + iconRect.width() + iconSpacing / 2);
-
-			tf |= visualAlignment(button->direction, Qt::AlignLeft);
-			if (active)
-				iconRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, opt, widget),
-								   proxy()->pixelMetric(PM_ButtonShiftVertical, opt, widget));
-			proxy()->drawItemPixmap(p, iconRect, Qt::AlignCenter, pixmap);	
-		} else {
-			tf |= Qt::AlignHCenter;
+			proxy()->drawItemPixmap(p, iconRect, Qt::AlignCenter, pixmap);
 		}
-		if (active)
-			textRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, opt, widget),
-							   proxy()->pixelMetric(PM_ButtonShiftVertical, opt, widget));
 
 		if (active || (button->features & QStyleOptionButton::DefaultButton)) {
 			int i;
@@ -1209,8 +1232,156 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			break;
 		}
 			
-		default: {
-			// TODO: Add the vertical tabs
+		case QTabBar::RoundedWest: {
+			if (!selected)
+				p->translate(1,0);
+			p->setPen(selected ? tb->palette.light().color() : tb->palette.shadow().color());
+			p->drawLine(x+1, y, right, y);
+			p->drawLine(x, y+1, x, bottom-4);
+			if (selected)
+				p->setPen(tb->palette.mid().color());
+			p->drawLine(x, bottom-4, x+4, bottom);
+			if (selected)
+				p->setPen(tb->palette.shadow().color());
+			p->drawLine(x+4, bottom, right, bottom);
+
+			p->setPen(tb->palette.midlight().color());
+			p->drawLine(x+1, y+1, right, y+1);
+			p->drawLine(x+1, y+1, x+1, bottom-4);
+			p->drawLine(x+1, bottom-4, x+3, bottom-2);
+
+			if (selected) {
+				p->setPen(tb->palette.mid().color());
+				p->drawLine(x+4, bottom-1, right, bottom-1);
+				p->setPen(tb->palette.window().color());
+				p->drawLine(x+2, y+2, x+2, bottom-4);
+				p->drawLine(x+3, y+2, x+3, bottom-3);
+				p->fillRect(x+4, y+2, r.width()-4, r.height()-4, tb->palette.window());
+			} else {
+				p->setPen(tb->palette.mid().color());
+				p->drawLine(x+2, y+2, x+2, bottom-4);
+				p->drawLine(x+3, y+2, x+3, bottom-3);
+				p->fillRect(x+4, y+2, r.width()-6, r.height()-3, tb->palette.mid());
+
+				p->setPen(tb->palette.light().color());
+				p->drawLine(right-1, y, right-1, bottom);
+			}
+			break;
+		}
+
+		case QTabBar::RoundedEast: {
+			if (!selected)
+				p->translate(-1,0);
+			p->setPen(selected ? tb->palette.light().color() : tb->palette.shadow().color());
+			p->drawLine(x, y, right-1, y);
+			if (selected)
+				p->setPen(tb->palette.shadow().color());
+			p->drawLine(right, y+1, right, bottom-4);
+			p->drawLine(right, bottom-4, right-4, bottom);
+			p->drawLine(right-4, bottom, x, bottom);
+
+			p->setPen(tb->palette.midlight().color());
+			p->drawLine(x, y+1, right-2, y+1);
+
+			if (selected) {
+				p->setPen(tb->palette.mid().color());
+				p->drawLine(right-1, y+1, right-1, bottom-4);
+				p->drawLine(right-1, bottom-4, right-4, bottom-1);
+				p->drawLine(right-4, bottom-1, x, bottom-1);
+				p->setPen(tb->palette.window().color());
+				p->drawLine(right-2, y+2, right-2, bottom-4);
+				p->drawLine(right-3, y+2, right-3, bottom-3);
+				p->fillRect(x, y+2, r.width()-4, r.height()-4, tb->palette.window());
+			} else {
+				p->setPen(tb->palette.mid().color());
+				p->drawLine(right-1, y+1, right-1, bottom-4);
+				p->drawLine(right-2, y+2, right-2, bottom-3);
+				p->drawLine(right-3, y+2, right-3, bottom-2);
+				p->fillRect(x+2, y+2, r.width()-6, r.height()-3, tb->palette.mid());
+				p->translate(1,0);
+				p->setPen(tb->palette.dark().color());
+				p->drawLine(x, y, x, bottom);
+			}
+			break;
+		}
+
+		case QTabBar::TriangularWest: {
+			if (!selected)
+				p->translate(1,0);
+			p->setPen(selected ? tb->palette.light().color() : tb->palette.shadow().color());
+			p->drawLine(right, y, x+6, y);
+			p->drawLine(x+6, y, x, y+6);
+			p->drawLine(x, y+6, x, bottom-6);
+			if (selected)
+				p->setPen(tb->palette.mid().color());
+			p->drawLine(x+1, bottom-5, x+5, bottom-1);
+			p->setPen(tb->palette.shadow().color());
+			p->drawLine(x+6, bottom, right, bottom);
+
+			p->setPen(tb->palette.midlight().color());
+			p->drawLine(right, y+1, x+6, y+1);
+			p->drawLine(x+6, y+1, x+1, y+6);
+			p->drawLine(x+1, y+6, x+1, bottom-6);
+			p->drawLine(x+2, bottom-5, x+5, bottom-2);
+			p->setPen(tb->palette.mid().color());
+			p->drawLine(x+6, bottom-1, right, bottom-1);
+
+			QPolygon a(6);
+			a.setPoint(0, right, y+2);
+			a.setPoint(1, x+6, y+2);
+			a.setPoint(2, x+2, y+6);
+			a.setPoint(3, x+2, bottom-6);
+			a.setPoint(4, x+6, bottom-2);
+			a.setPoint(5, right, bottom-2);
+			p->setPen  (selected ? tb->palette.window().color() : tb->palette.mid().color());
+			p->setBrush(selected ? tb->palette.window() : tb->palette.mid());
+			p->drawPolygon(a);
+			p->setBrush(Qt::NoBrush);
+			if (!selected) {
+				p->translate(-1,0);
+				p->setPen(tb->palette.light().color());
+				p->drawLine(right, y, right, bottom);
+			}
+			break;
+		}
+
+		case QTabBar::TriangularEast: {
+			if (!selected)
+				p->translate(-1,0);
+			p->setPen(selected ? tb->palette.light().color() : tb->palette.shadow().color());
+			p->drawLine(x, y, right-6, y);
+			if (selected)
+				p->setPen(tb->palette.mid().color());
+			p->drawLine(right-5, y+1, right-1, y+5);
+			p->setPen(tb->palette.shadow().color());
+			p->drawLine(right, y+6, right, bottom-6);
+			p->drawLine(right-1, bottom-5, right-5, bottom-1);
+			p->drawLine(right-6, bottom, x, bottom);
+
+			p->setPen(tb->palette.midlight().color());
+			p->drawLine(x, y+1, right-6, y+1);
+			p->drawLine(right-5, y+2, right-2, y+5);
+			p->setPen(tb->palette.mid().color());
+			p->drawLine(right-1, y+6, right-1, bottom-6);
+			p->drawLine(right-2, bottom-5, right-5, bottom-2);
+			p->drawLine(right-6, bottom-1, x, bottom-1);
+
+			QPolygon a(6);
+			a.setPoint(0, x, y+2);
+			a.setPoint(1, right-6, y+2);
+			a.setPoint(2, right-2, y+6);
+			a.setPoint(3, right-2, bottom-6);
+			a.setPoint(4, right-6, bottom-2);
+			a.setPoint(5, x, bottom-2);
+			p->setPen  (selected ? tb->palette.window().color() : tb->palette.mid().color());
+			p->setBrush(selected ? tb->palette.window() : tb->palette.mid());
+			p->drawPolygon(a);
+			p->setBrush(Qt::NoBrush);
+			if (!selected) {
+				p->translate(1,0);
+				p->setPen(tb->palette.dark().color());
+				p->drawLine(x, y, x, bottom);
+			}
 			break;
 		}
 		}
@@ -1453,14 +1624,9 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		}
 
 		// Draw the bar
-		if (m_styleType == HighColor) {
-			QLinearGradient gradient(0, 0, horizontal ? 1 : 0, horizontal ? 0 : 1);
-			gradient.setCoordinateMode(QGradient::ObjectBoundingMode);
-			gradient.setColorAt(0, bar->palette.highlight().color().darker(150));
-			gradient.setColorAt(1, bar->palette.highlight().color().lighter(150));
-			p->fillRect(progressBar, gradient);
-		} else
-			p->fillRect(progressBar, bar->palette.highlight());
+		QStyleOptionProgressBar chunk(*bar);
+		chunk.rect = progressBar;
+		proxy()->drawPrimitive(PE_IndicatorProgressChunk, &chunk, p, widget);
 		
 		break;
 	}
@@ -1817,35 +1983,13 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 
 	// TABS
 	// ------------------------------------------------------------------------
-	case PM_TabBarTabVSpace: {
-		const QStyleOptionTab *tb = qstyleoption_cast<const QStyleOptionTab *>(opt);
-		if (!tb)
-			break;
-
-		if ( tb->shape == QTabBar::RoundedNorth ||
-			 tb->shape == QTabBar::RoundedSouth ||
-			 tb->shape == QTabBar::TriangularNorth ||
-			 tb->shape == QTabBar::TriangularSouth)
-			ret = 10;
-		else
-			ret = 4;
+	case PM_TabBarTabVSpace:
+		ret = 10;
 		break;
-	}
 
-	case PM_TabBarTabOverlap: {
-		const QStyleOptionTab *tb = qstyleoption_cast<const QStyleOptionTab *>(opt);
-		if (!tb)
-			break;
-
-		if ( tb->shape == QTabBar::RoundedNorth ||
-			 tb->shape == QTabBar::RoundedSouth ||
-			 tb->shape == QTabBar::TriangularNorth ||
-			 tb->shape == QTabBar::TriangularSouth)
-			ret = 0;
-		else
-			ret = 2;
+	case PM_TabBarTabOverlap:
+		ret = 0;
 		break;
-	}
 		
 	// SLIDER
 	// ------------------------------------------------------------------------
