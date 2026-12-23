@@ -71,8 +71,8 @@ kDrawBeButton(QPainter *p, const QRect &r, const QPalette &pal,
 	int x,y,w,h;
 	scalePainter(p, r).getRect(&x, &y, &w, &h);
 
-	int x2 = x+w-1;
-    int y2 = y+h-1;
+	const int x2 = x+w-1;
+	const int y2 = y+h-1;
     p->setPen(pal.dark().color());
     p->drawLine(x+1, y, x2-1, y);
     p->drawLine(x, y+1, x, y2-1);
@@ -121,7 +121,7 @@ colorBitmaps(QPainter *p, const QPalette &palette, int x, int y, int w,
 	const uchar *data[]={lightColor, midColor, midlightColor, darkColor,
 		blackColor, whiteColor};
 	
-	QColor colors[]={palette.light().color(), palette.mid().color(), palette.midlight().color(),
+	const QColor colors[]={palette.light().color(), palette.mid().color(), palette.midlight().color(),
 		palette.dark().color(), Qt::black, Qt::white};
 
 	int i;
@@ -156,7 +156,7 @@ KlassikStyle::unpolish(QWidget *widget)
 	if (widget && widget->inherits("QAbstractButton"))
 		widget->setAttribute(Qt::WA_Hover, false);
 	
-	QCommonStyle::polish(widget);
+	QCommonStyle::unpolish(widget);
 }
 
 void
@@ -398,11 +398,12 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			}
 			else {
 				p->setPen(opt->palette.shadow().color());
-				p->drawRect(x+2, y+2, w-4, h-4);
+				p->drawRect(x+2, y+2, w-5, h-5);
+				const int my = y + h / 2;
 				p->setPen(nochange ? opt->palette.text().color() : opt->palette.dark().color());
-				p->drawLine(x+3, (y+h)/2-2, x+w-4, (y+h)/2-2);
-				p->drawLine(x+3, (y+h)/2, x+w-4, (y+h)/2);
-				p->drawLine(x+3, (y+h)/2+2, x+w-4, (y+h)/2+2);
+				p->drawLine(x+3, my-2, x+w-4, my-2);
+				p->drawLine(x+3, my, x+w-4, my);
+				p->drawLine(x+3, my+2, x+w-4, my+2);
 			}
 		}
 
@@ -413,6 +414,9 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// RADIOBUTTON (exclusive indicator)
 	// -------------------------------------------------------------------
 	case PE_IndicatorRadioButton: {
+		if (opt->rect.isEmpty())
+			break;
+
 		QBitmap centerBmp = QBitmap::fromData(QSize(13, 13), radiooff_center_bits, QImage::Format_MonoLSB);
 		centerBmp.setMask( centerBmp );
 		
@@ -431,7 +435,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 
 		// Indicator "dot"
 		if ( on ) {
-			QColor color = opt->state & State_NoChange ?
+			const QColor color = opt->state & State_NoChange ?
 				opt->palette.dark().color() : opt->palette.text().color();
 				
 			radioPainter.setPen(color);
@@ -470,7 +474,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		const int y2 = y+h-1;		
 
 		p->setPen(opt->palette.dark().color());
-		p->drawRect(x, y, w, h);
+		p->drawRect(x, y, w-1, h-1);
 		p->setPen(opt->palette.window().color());
 		p->drawPoint(x, y);
 		p->drawPoint(x2, y);
@@ -505,9 +509,9 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (!bg_col.isValid())
 			bg_col = p->background().color();
 		// Create an "XOR" color.
-		QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
-						  (bg_col.green() ^ 0xff) & 0xff,
-						  (bg_col.blue() ^ 0xff) & 0xff);
+		const QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
+								(bg_col.green() ^ 0xff) & 0xff,
+								(bg_col.blue() ^ 0xff) & 0xff);
 		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
 		p->setBrushOrigin(r.topLeft());
 		p->setPen(Qt::NoPen);
@@ -524,13 +528,14 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_Frame:
 	case PE_FrameMenu:
 	case PE_FrameWindow:
+	case PE_FrameDockWidget:
 	case PE_PanelLineEdit: {
 		const QStyleOptionFrame *fopt = qstyleoption_cast<const QStyleOptionFrame *>(opt);
 		if (!fopt)
 			break;
 		
 		const int lw = (pe == PE_Frame) // PE_Frame must always use PM_DefaultFrameWidth
-			? pixelMetric(PM_DefaultFrameWidth, opt, widget)
+			? proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget)
 			: fopt->lineWidth;
 		if (lw == 2) {
 			if (opt->rect.isEmpty())
@@ -562,6 +567,8 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	}
 
 	case PE_PanelMenu: {
+		if (opt->rect.isEmpty())
+			break;
 		p->fillRect(opt->rect, opt->palette.window());
 		break;
 	}
@@ -569,7 +576,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// MENU / TOOLBAR PANEL
     // -------------------------------------------------------------------
 	case PE_PanelMenuBar:
-	case PE_FrameDockWidget: {
+	case PE_PanelToolBar: {
 		if (opt->rect.isEmpty())
 			break;
 		p->save();
@@ -603,18 +610,21 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 						!(opt->state & State_Horizontal));
 
 		p->save();
-		const QRect r(scalePainter(p, opt->rect));
+		int x, y, w, h;
+		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
 
 		if ( !(opt->state & State_Horizontal) ) {
+			const int my = y + h / 2;
 			p->setPen(opt->palette.mid().color());
-			p->drawLine(4, r.height()/2, r.width()-5, r.height()/2);
+			p->drawLine(x + 4, my, x + w - 5, my);
 			p->setPen(opt->palette.light().color());
-			p->drawLine(4, r.height()/2+1, r.width()-5, r.height()/2+1);
+			p->drawLine(x + 4, my + 1, x + w - 5, my + 1);
 		} else {
+			const int mx = x + w / 2;
 			p->setPen(opt->palette.mid().color());
-			p->drawLine(r.width()/2, 4, r.width()/2, r.height()-5);
+			p->drawLine(mx, y + 4, mx, y + h - 5);
 			p->setPen(opt->palette.light().color());
-			p->drawLine(r.width()/2+1, 4, r.width()/2+1, r.height()-5);
+			p->drawLine(mx + 1, y + 4, mx + 1, y + h - 5);
 		}
 		p->restore();
 		break;
@@ -625,33 +635,36 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_IndicatorToolBarHandle: {
 		if (opt->rect.isEmpty())
 			break;
-		renderGradient( p, opt->rect, opt->palette.button().color(), false);
+		renderGradient( p, opt->rect, opt->palette.button().color(),
+						!(opt->state & State_Horizontal));
 		p->save();
 		int x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
 		const int x2 = x+w-1;
 		const int y2 = y+h-1;
 
-		if (opt->state & State_Horizontal) {			
+		if (opt->state & State_Horizontal) {
+			const int sx = x + (w - 6) / 2;
 			p->setPen(opt->palette.light().color());
-			p->drawLine(x+1, y+4, x+1, y2-4);
-			p->drawLine(x+3, y+4, x+3, y2-4);
-			p->drawLine(x+5, y+4, x+5, y2-4);
+			p->drawLine(sx, y+4, sx, y2-4);
+			p->drawLine(sx+2, y+4, sx+2, y2-4);
+			p->drawLine(sx+4, y+4, sx+4, y2-4);
 
 			p->setPen(opt->palette.mid().color());
-			p->drawLine(x+2, y+4, x+2, y2-4);
-			p->drawLine(x+4, y+4, x+4, y2-4);
-			p->drawLine(x+6, y+4, x+6, y2-4);
-		} else {				
+			p->drawLine(sx+1, y+4, sx+1, y2-4);
+			p->drawLine(sx+3, y+4, sx+3, y2-4);
+			p->drawLine(sx+5, y+4, sx+5, y2-4);
+		} else {
+			const int sy = y + (h - 6) / 2;
 			p->setPen(opt->palette.light().color());
-			p->drawLine(x+4, y+1, x2-4, y+1);
-			p->drawLine(x+4, y+3, x2-4, y+3);
-			p->drawLine(x+4, y+5, x2-4, y+5);
+			p->drawLine(x+4, sy, x2-4, sy);
+			p->drawLine(x+4, sy+2, x2-4, sy+2);
+			p->drawLine(x+4, sy+4, x2-4, sy+4);
 
 			p->setPen(opt->palette.mid().color());
-			p->drawLine(x+4, y+2, x2-4, y+2);
-			p->drawLine(x+4, y+4, x2-4, y+4);
-			p->drawLine(x+4, y+6, x2-4, y+6);
+			p->drawLine(x+4, sy+1, x2-4, sy+1);
+			p->drawLine(x+4, sy+3, x2-4, sy+3);
+			p->drawLine(x+4, sy+5, x2-4, sy+5);
 		}
 		p->restore();
 		break;
@@ -710,20 +723,20 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		p->save();
 		const QRect r(scalePainter(p, opt->rect));
 		if ( down )
-			p->translate( pixelMetric( PM_ButtonShiftHorizontal ),
-						  pixelMetric( PM_ButtonShiftVertical ) );
+			p->translate( proxy()->pixelMetric( PM_ButtonShiftHorizontal, opt, widget ),
+						  proxy()->pixelMetric( PM_ButtonShiftVertical, opt, widget ) );
 
 		if ( opt->state & State_Enabled ) {
 			a.translate( r.x() + r.width() / 2, r.y() + r.height() / 2 );
 			p->setPen( opt->palette.buttonText().color() );
-			p->drawPolygon( a );
+			p->drawLines( a );
 		} else {
 			a.translate( r.x() + r.width() / 2 + 1, r.y() + r.height() / 2 + 1 );
 			p->setPen( opt->palette.light().color() );
-			p->drawPolygon( a );
+			p->drawLines( a );
 			a.translate( -1, -1 );
 			p->setPen( opt->palette.mid().color() );
-			p->drawPolygon( a );
+			p->drawLines( a );
 		}
 		p->restore();		
 		break;
@@ -732,6 +745,8 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// PROGRESS CHUNK
 	// -------------------------------------------------------------------
 	case PE_IndicatorProgressChunk: {
+		if (opt->rect.isEmpty())
+			break;
 		const bool horizontal = opt->state & State_Horizontal;
 		if (m_styleType == HighColor) {
 			QLinearGradient gradient(0, 0, horizontal ? 1 : 0, horizontal ? 0 : 1);
@@ -802,6 +817,8 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// SCROLLBAR
 	// -------------------------------------------------------------------
 	case CE_ScrollBarSlider: {
+		if (opt->rect.isEmpty())
+			break;
 		QStyle::State flags = opt->state;
 		flags ^= State_Horizontal;
 
@@ -952,6 +969,8 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 	case CE_ScrollBarAddLine:
 	case CE_ScrollBarSubLine: {
+		if (opt->rect.isEmpty())
+			break;
 		// Draw the button background
 		QStyleOptionButton btn;
 		btn.palette = opt->palette;
@@ -1008,7 +1027,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 		// Does the button have a popup menu?
 		if (button->features & QStyleOptionButton::HasMenu) {
-			int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
+			const int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
 			if (button->direction == Qt::LeftToRight)
 				textRect.adjust(0, 0, -indicatorSize, 0);
 			else
@@ -1089,7 +1108,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const QTabBar::Shape tbs = tb->shape;
 		const bool selected = tb->state & State_Selected;
 		const QRect r(scalePainter(p, opt->rect));
-		int x = r.x(), y=r.y(), bottom=r.bottom(), right=r.right();
+		const int x = r.x(), y = r.y(), bottom = r.bottom(), right = r.right();
 
 		switch (tbs) {
 		case QTabBar::RoundedNorth: {
@@ -1111,7 +1130,10 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			if (selected) {
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(right-1, y+1, right-1, bottom);
-				p->fillRect(x+2, y+4, r.width()-3, r.height()-4, tb->palette.window());
+				p->setPen(tb->palette.window().color());
+				p->drawLine(x+4, y+2, right-2, y+2);
+				p->drawLine(x+3, y+3, right-2, y+3);
+				p->fillRect(x+2, y+4, r.width()-4, r.height()-4, tb->palette.window());
 			} else {
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(x+4, y+2, right-1, y+2);
@@ -1146,7 +1168,10 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			if (selected) {
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(right-1, y, right-1, bottom-1);
-				p->fillRect(x+2, y, r.width()-3, r.height()-4, tb->palette.window());
+				p->setPen(tb->palette.window().color());
+				p->drawLine(x+4, bottom-2, right-2, bottom-2);
+				p->drawLine(x+3, bottom-3, right-2, bottom-3);
+				p->fillRect(x+2, y, r.width()-4, r.height()-4, tb->palette.window());
 			} else {
 				p->setPen(tb->palette.mid().color());
 				p->drawLine(x+4, bottom-2, right-1, bottom-2);
@@ -1427,7 +1452,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			tf |= Qt::TextHideMnemonic;
 
 		proxy()->drawItemText(p, menuitem->rect, tf, menuitem->palette,
-							  menuitem->state & State_Enabled, menuitem->text);
+							  menuitem->state & State_Enabled, menuitem->text, QPalette::ButtonText);
 
 		break;
 	}
@@ -1455,11 +1480,17 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			int x,y,w,h;
 			scalePainter(p, opt->rect).getRect(&x,&y,&w,&h);
 			p->setPen( menuitem->palette.dark().color() );
-			p->drawLine( x, y, x+w, y );
+			p->drawLine( x, y, x+w-1, y );
 			p->setPen( menuitem->palette.light().color() );
-			p->drawLine( x, y+1, x+w, y+1 );
+			p->drawLine( x, y+1, x+w-1, y+1 );
 			
 			p->restore();
+			break;
+		}
+
+		// Empty area (multi-column menu holes)
+		if ( menuitem->menuItemType == QStyleOptionMenuItem::EmptyArea ) {
+			p->fillRect(menuitem->rect, menuitem->palette.button());
 			break;
 		}
 
@@ -1490,7 +1521,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			// If we have an icon and the menu is checked, draw a sunken frame
 			// around the icon
 			if (checked && !active)
-				qDrawShadePanel(p, cr, menuitem->palette, true, 1,
+				qDrawShadePanel(p, cr, menuitem->palette, true, MENU_ITEM_FRAME,
 								&menuitem->palette.midlight());
 			// Draw the icon
 			QIcon::Mode mode = enabled ? QIcon::Normal : QIcon::Disabled;
@@ -1498,16 +1529,15 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				mode = QIcon::Active;
 			const auto size = proxy()->pixelMetric(PM_SmallIconSize, opt, widget);
 			const auto state = checked ? QIcon::On : QIcon::Off;
-			QPixmap pixmap = menuitem->icon.pixmap(QSize(size,size), getDpr(p), mode, state);
+			const QPixmap pixmap = menuitem->icon.pixmap(QSize(size,size), getDpr(p), mode, state);
 			QRect pmr(QPoint(0, 0), pixmap.size() / pixmap.devicePixelRatio());
 			pmr.moveCenter(cr.center());
-			p->setPen(menuitem->palette.text().color());
 			p->drawPixmap(pmr.topLeft(), pixmap);
 		} else if (checked) { // Are we checked (without an icon)?
 			// We only have to draw the background if the menu item is inactive -
 			// if it's active the "pressed" background is already drawn
 			if (!active)
-				qDrawShadePanel(p, cr, menuitem->palette, true, 1,
+				qDrawShadePanel(p, cr, menuitem->palette, true, MENU_ITEM_FRAME,
 								&menuitem->palette.midlight());
 			// Draw the check mark
 			QStyleOption check(*opt);
@@ -1520,25 +1550,25 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		QStringView s(menuitem->text);
 		if (!s.isEmpty()) {
 			// Set up text
-			qsizetype t = s.indexOf(u'\t');
+			const qsizetype t = s.indexOf(u'\t');
 			int tf = Qt::AlignVCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine;
 			if (!proxy()->styleHint(SH_UnderlineShortcut, menuitem, widget))
 				tf |= Qt::TextHideMnemonic;
 			const QPalette::ColorRole textRole = enabled ? QPalette::ButtonText : QPalette::Mid;
+			const int alignFlag = tf | visualAlignment(menuitem->direction, Qt::AlignLeft);
+
+			p->save();
+			p->setFont(menuitem->font);
 
 			// draw accelerator/tab-text
 			if (t >= 0) {
 				const QString textToDraw = s.mid(t + 1).toString();
-				const int alignFlag = tf | visualAlignment(menuitem->direction, Qt::AlignLeft);
 				proxy()->drawItemText(p, tr, alignFlag, menuitem->palette, enabled || active,
 									  textToDraw, textRole);
 			}
 
 			// Draw main item text
 			const QString textToDraw = (t >= 0 ? s.left(t) : s).toString();
-			const int alignFlag = tf | visualAlignment(menuitem->direction, Qt::AlignLeft);
-			p->save();
-			p->setFont(menuitem->font);
 			proxy()->drawItemText(p, ir, alignFlag, menuitem->palette, enabled || active,
 								  textToDraw, textRole);
 			p->restore();
@@ -1720,6 +1750,8 @@ KlassikStyle::subElementRect(SubElement element, const QStyleOption *opt,
 							   const QWidget *widget) const
 {
 	QRect r;
+	if (!opt)
+		return r;
 	
 	switch (element) {
 	case SE_PushButtonFocusRect: {
@@ -1768,6 +1800,9 @@ void
 KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
 								   QPainter *p, const QWidget *widget) const
 {
+	if (!p || !opt)
+		return;
+
 	switch (control) {
 	// COMBOBOX
 	// -------------------------------------------------------------------
@@ -1835,7 +1870,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			else if (combobox->state & State_HasFocus) {
 				QStyleOptionFocusRect focus;
 				focus.QStyleOption::operator=(*combobox);
-				focus.rect = subElementRect(SE_ComboBoxFocusRect, combobox, widget);
+				focus.rect = proxy()->subElementRect(SE_ComboBoxFocusRect, combobox, widget);
 				focus.state |= State_FocusAtBorder;
 				proxy()->drawPrimitive(PE_FrameFocusRect, &focus, p, widget);
 			}
@@ -1855,91 +1890,95 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 
 		// Draw groove
 		if (slider->subControls & SC_SliderGroove) {
-			p->save();
-			const QRect r(scalePainter(p,
-									   proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget)));
+			const QRect groove = proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget);
+			if (!groove.isEmpty()) {
+				p->save();
+				const QRect r(scalePainter(p, groove));
 										
-			const int gcenter = (horizontal ? r.height() : r.width()) / 2;
-			QRect gr;
-			if (horizontal)
-				gr = QRect(r.x(), r.y()+gcenter-3, r.width(), 7);
-			else
-				gr = QRect(r.x()+gcenter-3, r.y(), 7, r.height());
+				const int gcenter = (horizontal ? r.height() : r.width()) / 2;
+				const QRect gr = horizontal
+					? QRect(r.x(), r.y()+gcenter-3, r.width(), 7)
+					: QRect(r.x()+gcenter-3, r.y(), 7, r.height());
 
-			int x,y,w,h;
-			gr.getRect(&x, &y, &w, &h);
-			const int x2=x+w-1;
-			const int y2=y+h-1;
+				int x,y,w,h;
+				gr.getRect(&x, &y, &w, &h);
+				const int x2=x+w-1;
+				const int y2=y+h-1;
 
-			p->setPen(slider->palette.dark().color());
-			p->drawLine(x+2, y, x2-2, y);
-			p->drawLine(x, y+2, x, y2-2);
-			p->fillRect(x+2,y+2,w-4, h-4, 
-						(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
-			p->setPen(slider->palette.shadow().color());
-			p->drawRect(x+1, y+1, w-3, h-3);
-			p->setPen(slider->palette.light().color());
-			p->drawPoint(x+1,y2-1);
-			p->drawPoint(x2-1,y2-1);
-			p->drawLine(x2, y+2, x2, y2-2);
-			p->drawLine(x+2, y2, x2-2, y2);
-			p->restore();
+				p->setPen(slider->palette.dark().color());
+				p->drawLine(x+2, y, x2-2, y);
+				p->drawLine(x, y+2, x, y2-2);
+				p->fillRect(x+2,y+2,w-4, h-4, 
+							(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
+				p->setPen(slider->palette.shadow().color());
+				p->drawRect(x+1, y+1, w-3, h-3);
+				p->setPen(slider->palette.light().color());
+				p->drawPoint(x+1,y2-1);
+				p->drawPoint(x2-1,y2-1);
+				p->drawLine(x2, y+2, x2, y2-2);
+				p->drawLine(x+2, y2, x2-2, y2);
+				p->restore();
+			}
 		}
 
 		// Draw the handle
 		if (slider->subControls & SC_SliderHandle) {
-			p->save();
-			int x,y,w,h;
-			scalePainter(p,
-						 proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget)).getRect(&x, &y, &w, &h);
-			const int x2 = x+w-1;
-			const int y2 = y+h-1;
+			const QRect handle = proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget);
+			if (!handle.isEmpty()) {
+				p->save();
+				int x,y,w,h;
+				scalePainter(p, handle).getRect(&x, &y, &w, &h);
+				const int x2 = x+w-1;
+				const int y2 = y+h-1;
 
-			p->setPen(slider->palette.mid().color());
-			p->drawLine(x+1, y, x2-1, y);
-			p->drawLine(x, y+1, x, y2-1);
-			p->setPen(slider->palette.shadow().color());
-			p->drawLine(x+1, y2, x2-1, y2);
-			p->drawLine(x2, y+1, x2, y2-1);
+				p->setPen(slider->palette.mid().color());
+				p->drawLine(x+1, y, x2-1, y);
+				p->drawLine(x, y+1, x, y2-1);
+				p->setPen(slider->palette.shadow().color());
+				p->drawLine(x+1, y2, x2-1, y2);
+				p->drawLine(x2, y+1, x2, y2-1);
 
-			p->setPen(slider->palette.light().color());
-			p->drawLine(x+1, y+1, x2-1, y+1);
-			p->drawLine(x+1, y+1, x+1,  y2-1);
-			p->setPen(slider->palette.dark().color());
-			p->drawLine(x+2, y2-1, x2-1, y2-1);
-			p->drawLine(x2-1, y+2, x2-1, y2-1);
-			p->setPen(slider->palette.midlight().color());
-			p->drawLine(x+2, y+2, x2-2, y+2);
-			p->drawLine(x+2, y+2, x+2, y2-2);
-			p->setPen(slider->palette.mid().color());
-			p->drawLine(x+3, y2-2, x2-2, y2-2);
-			p->drawLine(x2-2, y+3, x2-2, y2-2);
-
-			renderGradient(p, QRect(x+3, y+3, w-6, h-6), 
-						   slider->palette.button().color(), !horizontal);
-
-			// Paint riffles
-			if (horizontal) {
 				p->setPen(slider->palette.light().color());
-				p->drawLine(x+5, y+4, x+5, y2-4);
-				p->drawLine(x+8, y+4, x+8, y2-4);
-				p->drawLine(x+11,y+4, x+11, y2-4);
-				p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
-				p->drawLine(x+6, y+4, x+6, y2-4);
-				p->drawLine(x+9, y+4, x+9, y2-4);
-				p->drawLine(x+12,y+4, x+12, y2-4);
-			} else {
-				p->setPen(slider->palette.light().color());
-				p->drawLine(x+4, y+5, x2-4, y+5);
-				p->drawLine(x+4, y+8, x2-4, y+8);
-				p->drawLine(x+4, y+11, x2-4, y+11);
-			    p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
-				p->drawLine(x+4, y+6, x2-4, y+6);
-				p->drawLine(x+4, y+9, x2-4, y+9);
-				p->drawLine(x+4, y+12, x2-4, y+12);
+				p->drawLine(x+1, y+1, x2-1, y+1);
+				p->drawLine(x+1, y+1, x+1,  y2-1);
+				p->setPen(slider->palette.dark().color());
+				p->drawLine(x+2, y2-1, x2-1, y2-1);
+				p->drawLine(x2-1, y+2, x2-1, y2-1);
+				p->setPen(slider->palette.midlight().color());
+				p->drawLine(x+2, y+2, x2-2, y+2);
+				p->drawLine(x+2, y+2, x+2, y2-2);
+				p->setPen(slider->palette.mid().color());
+				p->drawLine(x+3, y2-2, x2-2, y2-2);
+				p->drawLine(x2-2, y+3, x2-2, y2-2);
+
+				renderGradient(p, QRect(x+3, y+3, w-6, h-6), 
+							   slider->palette.button().color(), !horizontal);
+
+				// Paint riffles
+				if (horizontal) {
+					const int sx = x + (w - 8) / 2;
+					p->setPen(slider->palette.light().color());
+					p->drawLine(sx, y+4, sx, y2-4);
+					p->drawLine(sx+3, y+4, sx+3, y2-4);
+					p->drawLine(sx+6, y+4, sx+6, y2-4);
+					p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
+					p->drawLine(sx+1, y+4, sx+1, y2-4);
+					p->drawLine(sx+4, y+4, sx+4, y2-4);
+					p->drawLine(sx+7, y+4, sx+7, y2-4);
+				} else {
+					const int sy = y + (h - 8) / 2;
+					p->setPen(slider->palette.light().color());
+					p->drawLine(x+4, sy, x2-4, sy);
+					p->drawLine(x+4, sy+3, x2-4, sy+3);
+					p->drawLine(x+4, sy+6, x2-4, sy+6);
+					p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
+					p->drawLine(x+4, sy+1, x2-4, sy+1);
+					p->drawLine(x+4, sy+4, x2-4, sy+4);
+					p->drawLine(x+4, sy+7, x2-4, sy+7);
+				}
+				
+				p->restore();
 			}
-			
-			p->restore();
 		}
 
 		// Tick marks
@@ -1969,6 +2008,15 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 	switch (metric) {
 	// BUTTONS
 	// -------------------------------------------------------------------
+	case PM_ButtonMargin:
+		ret = 4;
+		break;
+
+	case PM_ButtonShiftHorizontal:
+	case PM_ButtonShiftVertical:
+		ret = 1;
+		break;
+		
 	case PM_ButtonDefaultIndicator: {
 		if ( m_styleType == HighColor )
 			ret = 0;
@@ -1990,10 +2038,9 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 	case PM_ExclusiveIndicatorWidth:	// Radiobutton size
 	case PM_ExclusiveIndicatorHeight:
 	case PM_IndicatorWidth:				// Checkbox size
-	case PM_IndicatorHeight: {
+	case PM_IndicatorHeight:
 		ret = 13;						// 13x13
 		break;
-	}
 
 	// TABS
 	// ------------------------------------------------------------------------
@@ -2040,7 +2087,7 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 	// FRAMES
 	// ------------------------------------------------------------------------
 	case PM_MenuBarPanelWidth:
-		ret = 3;
+		ret = 1;
 		break;
 
 	case PM_DockWidgetFrameWidth:
@@ -2054,7 +2101,7 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 		break;
 
 	case PM_MenuBarItemSpacing:
-		ret = 3;
+		ret = 5;
 		break;
 
 	case PM_ToolBarItemSpacing:
@@ -2174,6 +2221,9 @@ KlassikStyle::styleHint(StyleHint sh, const QStyleOption *opt,
 	case SH_PrintDialog_RightAlignButtons:
 	case SH_FontDialog_SelectAssociatedText:
 	case SH_Menu_MouseTracking:
+	case SH_Menu_SloppySubMenus:
+	case SH_Menu_Scrollable:
+	case SH_MenuBar_AltKeyNavigation:
 #if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
     case SH_ComboBox_ListMouseTracking_Current:
 #else
@@ -2181,6 +2231,14 @@ KlassikStyle::styleHint(StyleHint sh, const QStyleOption *opt,
 #endif			
 	case SH_MenuBar_MouseTracking: {
 		ret = true;
+		break;
+	}
+
+	case SH_Menu_AllowActiveAndDisabled:
+	case SH_ItemView_ChangeHighlightOnFocus:
+	case SH_Slider_SloppyKeyEvents:
+	case SH_MainWindow_SpaceBelowMenuBar: {
+		ret = false;
 		break;
 	}
 

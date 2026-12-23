@@ -59,5 +59,5 @@ private:
 	void renderGradient(QPainter *p, const QRect &r, const QColor &color,
 						bool horizontal = false) const;
 
-	StyleType m_styleType = Default;
+	const StyleType m_styleType = Default;
 };
