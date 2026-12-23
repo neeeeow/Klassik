@@ -22,6 +22,9 @@
 
 // constants used for calculating menu item geometry
 #define MENU_HMARGIN 3
+#define MENU_VMARGIN 1 // compared to KDE 3's highcolor, we add some padding here
+#define MENU_ITEM_FRAME 1
+#define MENU_ACCEL_SPACING 12
 #define MENU_ARROW_HMARGIN 6
 
 static qreal
@@ -995,59 +998,66 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if (!button)
 			break;
 
-		const bool active = on || down;
-
+		const bool active = button->state & (State_On | State_Sunken);
 		QRect textRect = button->rect;
-		int tf = Qt::AlignCenter | Qt::TextShowMnemonic;
-		if (!proxy()->styleHint(SH_UnderlineShortcut, button, widget))
-			tf |= Qt::TextHideMnemonic;
 
 		// Shift button contents if pushed.
-		if (active)
-			textRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, opt, widget),
-							   proxy()->pixelMetric(PM_ButtonShiftVertical, opt, widget));
-		
+		if ( active )
+			textRect.translate(proxy()->pixelMetric(PM_ButtonShiftHorizontal, button, widget),
+							   proxy()->pixelMetric(PM_ButtonShiftVertical, button, widget));
+
+		// Does the button have a popup menu?
 		if (button->features & QStyleOptionButton::HasMenu) {
-			const int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
+			int indicatorSize = proxy()->pixelMetric(PM_MenuButtonIndicator, button, widget);
 			if (button->direction == Qt::LeftToRight)
-				textRect = textRect.adjusted(0, 0, -indicatorSize, 0);
+				textRect.adjust(0, 0, -indicatorSize, 0);
 			else
-				textRect = textRect.adjusted(indicatorSize, 0, 0, 0);
+				textRect.adjust(indicatorSize, 0, 0, 0);
 		}
 
+		// Draw the icon if there is one
 		if (!button->icon.isNull()) {
-			QIcon::Mode mode = button->state & State_Enabled ? QIcon::Normal : QIcon::Disabled;
-			if (mode == QIcon::Normal && button->state & State_HasFocus)
-				mode = QIcon::Active;
-			QIcon::State state = QIcon::Off;
-			if (button->state & State_On)
-				state = QIcon::On;
+			const QIcon::Mode mode = button->state & State_Enabled ?
+				((button->state & State_HasFocus) ? QIcon::Active : QIcon::Normal)
+				: QIcon::Disabled;
+			const QIcon::State state = (button->state & State_On) ? QIcon:: On : QIcon::Off;
 
-			const QPixmap pixmap = button->icon.pixmap(button->iconSize, getDpr(p), mode, state);
+			QSize iconSize = button->iconSize;
+			if (!iconSize.isValid()) {
+				const int iconExtent = proxy()->pixelMetric(PM_ButtonIconSize, button, widget);
+				iconSize = QSize(iconExtent, iconExtent);
+			}
+
+			const QPixmap pixmap = button->icon.pixmap(iconSize, getDpr(p), mode, state);
 			const int pixmapWidth = pixmap.width() / pixmap.devicePixelRatio();
 			const int pixmapHeight = pixmap.height() / pixmap.devicePixelRatio();
 
+			// Center the iconset if there's no text or pixmap
 			QRect iconRect;
-			if (button->text.isEmpty()) {
-				// Center the icon if there's no text
-				iconRect = QRect(textRect.x() + (textRect.width() - pixmapWidth) / 2,
-								 textRect.y() + (textRect.height() - pixmapHeight) / 2,
-								 pixmapWidth, pixmapHeight);
-			} else {
-				iconRect = QRect(textRect.x() + 4,
-								 textRect.y() + (textRect.height() - pixmapHeight) / 2,
-								 pixmapWidth, pixmapHeight);
-				iconRect = visualRect(button->direction, textRect, iconRect);
+			int x, y, w, h;
+			textRect.getRect(&x, &y, &w, &h);			
+			if (button->text.isEmpty())
+				iconRect.setRect( x + (w - pixmapWidth)  / 2, 
+								  y + (h - pixmapHeight) / 2,
+								  pixmapWidth, pixmapHeight);
+			else
+				iconRect.setRect( x + 4, y + (h - pixmapHeight) / 2,
+								  pixmapWidth, pixmapHeight);
+			iconRect = visualRect(button->direction, textRect, iconRect);
 
-				if (button->direction == Qt::RightToLeft)
-					textRect.setRight(textRect.right() - (pixmapWidth + 4));
-				else
-					textRect.setLeft(textRect.left() + pixmapWidth + 4);
-			}
+			if (button->direction == Qt::RightToLeft)
+				textRect.adjust(0, 0, -(pixmapWidth + 4), 0);
+			else
+				textRect.adjust(pixmapWidth + 4, 0, 0, 0);
 
 			proxy()->drawItemPixmap(p, iconRect, Qt::AlignCenter, pixmap);
 		}
 
+		int tf = Qt::AlignCenter | Qt::TextShowMnemonic;
+		if (!proxy()->styleHint(SH_UnderlineShortcut, button, widget))
+			tf |= Qt::TextHideMnemonic;
+
+		// Make the label indicate if the button is a default button or not		
 		if (active || (button->features & QStyleOptionButton::DefaultButton)) {
 			int i;
 
@@ -1064,7 +1074,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		} else
 			proxy()->drawItemText(p, textRect, tf, button->palette, (button->state & State_Enabled),
 								  button->text, QPalette::ButtonText);
-				
+						
 		break;
 	}
 
@@ -1432,9 +1442,6 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const int tab = menuitem->reservedShortcutWidth;
 		const int checkcol = qMax<int>(menuitem->maxIconWidth, 20);
 		const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
-		constexpr int itemHMargin  = MENU_HMARGIN;
-		const int itemFrame    = 1;
-		constexpr int arrowHMargin = MENU_ARROW_HMARGIN;
 		
 		const bool enabled = menuitem->state & State_Enabled;
 		const bool checked = menuitem->checkType != QStyleOptionMenuItem::NotCheckable
@@ -1459,7 +1466,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		// Menu background
 		if (active)
 			qDrawShadePanel(p, menuitem->rect, menuitem->palette, true,
-							1, &menuitem->palette.midlight());
+							MENU_ITEM_FRAME, &menuitem->palette.midlight());
 		else
 			p->fillRect(menuitem->rect, menuitem->palette.button());
 
@@ -1467,9 +1474,10 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		int x,y,w,h;
 		menuitem->rect.getRect(&x,&y,&w,&h);
 		QRect cr(x, y, checkcol, h); // Check mark rect
-		QRect sr(x + w - arrowHMargin - 2*itemFrame - dim, y + h / 2 - dim / 2, dim, dim); // Sub menu indicator
-		QRect tr(sr.left() - tab - itemHMargin, y, tab, h); // tab/accelerator text
-		QRect ir(cr.right() + itemHMargin, y, tr.left() - cr.right() - 2 * itemHMargin, h); // text
+		QRect sr(x + w - MENU_ARROW_HMARGIN - MENU_ITEM_FRAME - dim, y + h / 2 - dim / 2, dim, dim); // Sub menu indicator
+		QRect tr(sr.left() - tab, y, tab, h); // tab/accelerator text
+		QRect ir(x + MENU_ITEM_FRAME + checkcol + MENU_HMARGIN, y,
+				 tr.left() - (x + MENU_ITEM_FRAME + checkcol + MENU_HMARGIN) - MENU_HMARGIN, h);  // main text
 		if ( reverse ) {
 			cr = visualRect( opt->direction, menuitem->rect, cr );
 			sr = visualRect( opt->direction, menuitem->rect, sr );
@@ -1502,10 +1510,9 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				qDrawShadePanel(p, cr, menuitem->palette, true, 1,
 								&menuitem->palette.midlight());
 			// Draw the check mark
-			QStyleOption check;
-			check.state = State_Enabled;
-			check.rect = cr;
-			check.palette = menuitem->palette;
+			QStyleOption check(*opt);
+			check.state &= ~State_On;
+			check.rect = cr.adjusted(MENU_ITEM_FRAME, MENU_ITEM_FRAME, -MENU_ITEM_FRAME, -MENU_ITEM_FRAME);
 			proxy()->drawPrimitive(PE_IndicatorMenuCheckMark, &check, p, widget);
 		}
 
@@ -1517,28 +1524,35 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			int tf = Qt::AlignVCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine;
 			if (!proxy()->styleHint(SH_UnderlineShortcut, menuitem, widget))
 				tf |= Qt::TextHideMnemonic;
+			const QPalette::ColorRole textRole = enabled ? QPalette::ButtonText : QPalette::Mid;
 
 			// draw accelerator/tab-text
 			if (t >= 0) {
 				const QString textToDraw = s.mid(t + 1).toString();
-				int alignFlag = tf | ( reverse ? Qt::AlignLeft : Qt::AlignRight );
-				proxy()->drawItemText(p, tr, alignFlag, menuitem->palette, enabled,
-									  textToDraw, QPalette::ButtonText);
+				const int alignFlag = tf | visualAlignment(menuitem->direction, Qt::AlignLeft);
+				proxy()->drawItemText(p, tr, alignFlag, menuitem->palette, enabled || active,
+									  textToDraw, textRole);
 			}
 
 			// Draw main item text
-			const QString textToDraw = s.left(t).toString();
-			int alignFlag = tf | ( reverse ? Qt::AlignRight : Qt::AlignLeft );
-			proxy()->drawItemText(p, ir, alignFlag, menuitem->palette, enabled,
-								  textToDraw, QPalette::ButtonText);
+			const QString textToDraw = (t >= 0 ? s.left(t) : s).toString();
+			const int alignFlag = tf | visualAlignment(menuitem->direction, Qt::AlignLeft);
+			p->save();
+			p->setFont(menuitem->font);
+			proxy()->drawItemText(p, ir, alignFlag, menuitem->palette, enabled || active,
+								  textToDraw, textRole);
+			p->restore();
 		}
 
 		// Draw submenu indicator (if appropriate)
 		if (menuitem->menuItemType == QStyleOptionMenuItem::SubMenu) {
-			QStyleOption arrow;
-			arrow.state = menuitem->state;
+			QStyleOption arrow(*opt);
 			arrow.rect = sr;
-			arrow.palette = menuitem->palette;
+			arrow.state &= ~State_Sunken;
+			if (active && !enabled) {
+				arrow.state |= State_Enabled;
+				arrow.palette.setBrush(QPalette::ButtonText, menuitem->palette.mid());
+			}
 			proxy()->drawPrimitive((reverse ? PE_IndicatorArrowLeft : PE_IndicatorArrowRight), &arrow, p, widget);
 		}
 		
@@ -2067,9 +2081,40 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 {
 	QSize size(contentsSize);
 	switch (contents) {
-	// MENU ITEMS
+    // PUSHBUTTON SIZE
 	// -------------------------------------------------------------------
-	case CT_MenuItem: {
+	case CT_PushButton: {
+		const QStyleOptionButton *button = qstyleoption_cast<const QStyleOptionButton *>(opt);
+		if (!button)
+			break;
+
+		const int bm = proxy()->pixelMetric(PM_ButtonMargin, button, widget);
+		const int fw = proxy()->pixelMetric(PM_DefaultFrameWidth, button, widget) * 2;
+
+		size.rwidth() += bm + fw + 6; // ### Add 6 to make way for bold font.
+		size.rheight() += bm + fw;
+
+		if (button->features & (QStyleOptionButton::DefaultButton | QStyleOptionButton::AutoDefaultButton)) {
+			if (size.width() < 80 && !button->text.isEmpty())
+				size.rwidth() = 80;
+
+			if (m_styleType != StyleType::HighColor) {
+				const int di = proxy()->pixelMetric(PM_ButtonDefaultIndicator, button, widget);
+				size.rwidth() += di*2;
+				size.rheight() += di*2;
+			}				
+		}
+
+		if (size.height() < 22)
+			size.rheight() = 22;
+		break;
+	}
+		
+		
+	// MENU ITEM SIZE
+	// -------------------------------------------------------------------
+	case CT_MenuItem:
+	case CT_MenuBarItem: {
 		const QStyleOptionMenuItem *menuitem = qstyleoption_cast<const QStyleOptionMenuItem *>(opt);
 		if (!menuitem)
 			break;
@@ -2081,36 +2126,31 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 		}
 
 		// Set menuitem height
-		int h =  menuitem->fontMetrics.height() + 8;
+		int h = 16;
+		h = qMax(h, menuitem->fontMetrics.height());
 		if (!menuitem->icon.isNull()) {
 			const int iconExtent = proxy()->pixelMetric(PM_SmallIconSize, opt, widget);
 			h = qMax(h,
 					 menuitem->icon.actualSize(QSize(iconExtent,
-													 iconExtent)).height() + 4);
+													 iconExtent)).height());
 		}
+		h += 2*MENU_ITEM_FRAME + 2*MENU_VMARGIN;
 							
 		// Set menuitem width
-		int w = size.width() + 12;
-		const int maxpmw = menuitem->maxIconWidth;
-		const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
-		w += dim + MENU_ARROW_HMARGIN; // Add space reserved for submenu arrow
-		w += qMax(maxpmw,22) + MENU_HMARGIN; // Area reserved for icon/checkmark
-		if (menuitem->text.contains(u'\t'))
-			w += MENU_HMARGIN; // Area to separate tab/accelerator text
+		int w = size.width() + 2*MENU_ITEM_FRAME + 2*MENU_HMARGIN;
+		if (contents == CT_MenuItem) {			
+			const int maxpmw = menuitem->maxIconWidth;
+			const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
+			w += dim + MENU_ARROW_HMARGIN; // Add space reserved for submenu arrow
+			w += qMax(maxpmw,20); // Area reserved for icon/checkmark
+			if (menuitem->text.contains(u'\t'))
+				w += MENU_ACCEL_SPACING; // Area to separate tab/accelerator text
+		}
 		
 		size = QSize(w,h);	
 		break;
 	}
-	case CT_MenuBarItem: {
-		const QStyleOptionMenuItem *menuitem = qstyleoption_cast<const QStyleOptionMenuItem *>(opt);
-		if (!menuitem)
-			break;
 
-		int h = menuitem->fontMetrics.height() + 4;
-		int w = size.width() + 8;
-		size = QSize(w,h);		
-		break;
-	}
 	default: {
 		size = QCommonStyle::sizeFromContents(contents, opt, contentsSize, widget);
 		break;
