@@ -194,7 +194,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// BUTTONS
 	// -------------------------------------------------------------------
 	case PE_FrameDefaultButton: {
-		if (opt->rect.isEmpty())
+		if (opt->rect.isEmpty() || m_styleType == StyleType::HighColor)
 			break;
 		
 		p->save();
@@ -259,21 +259,24 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			QBrush brush(opt->palette.button().color().lighter(110));
 			kDrawBeButton(p, opt->rect, opt->palette, false, &brush);
 		} else if (flat) {
-			if ( opt->state & State_MouseOver )
-				p->fillRect(opt->rect, opt->palette.button().color().lighter(110));		   
+			p->save();
+			const QRect r = scalePainter(p, opt->rect);
+			int x, y, w, h;
+			r.getRect(&x, &y, &w, &h);
+			const int x2 = x + w - 1;
+			const int y2 = y + h - 1;
 
-			p->save();			
-			int  x, y, w, h;
-			scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
-			const int x2 = x+w-1;
-			const int y2 = y+h-1;
+			if (opt->state & State_MouseOver)
+				p->fillRect(r, opt->palette.button().color().lighter(110));
+			else
+				renderGradient(p, r, opt->palette.button().color(), false);
 
 			p->setPen(opt->palette.button().color().lighter(75));
 			p->drawLine(x, y, x2, y);
 			p->drawLine(x, y, x, y2);
 			p->drawLine(x, y2, x2, y2);
 			p->drawLine(x2, y, x2, y2);
-			
+
 			p->restore();
 		} else if (m_styleType == HighColor) {
 			p->save();			
@@ -328,6 +331,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 
 		// Outer frame
 		p->setPen(opt->palette.shadow().color());
+		p->setBrush(Qt::NoBrush);
 		p->drawRect(r.adjusted(0,0,-1,-1));
 
 		// Bevel
@@ -398,6 +402,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			}
 			else {
 				p->setPen(opt->palette.shadow().color());
+				p->setBrush(Qt::NoBrush);
 				p->drawRect(x+2, y+2, w-5, h-5);
 				const int my = y + h / 2;
 				p->setPen(nochange ? opt->palette.text().color() : opt->palette.dark().color());
@@ -474,6 +479,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		const int y2 = y+h-1;		
 
 		p->setPen(opt->palette.dark().color());
+		p->setBrush(Qt::NoBrush);
 		p->drawRect(x, y, w-1, h-1);
 		p->setPen(opt->palette.window().color());
 		p->drawPoint(x, y);
@@ -502,7 +508,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (!fropt || fropt->rect.isEmpty())
 			break;
 		p->save();
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r(scalePainter(p, fropt->rect));
 			
 		p->setBackgroundMode(Qt::TransparentMode);
 		QColor bg_col = fropt->backgroundColor;
@@ -529,14 +535,11 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_FrameMenu:
 	case PE_FrameWindow:
 	case PE_FrameDockWidget:
-	case PE_PanelLineEdit: {
-		const QStyleOptionFrame *fopt = qstyleoption_cast<const QStyleOptionFrame *>(opt);
-		if (!fopt)
-			break;
-		
-		const int lw = (pe == PE_Frame) // PE_Frame must always use PM_DefaultFrameWidth
-			? proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget)
-			: fopt->lineWidth;
+	case PE_FrameLineEdit: {
+        const QStyleOptionFrame *fopt = qstyleoption_cast<const QStyleOptionFrame *>(opt);
+        const int lw = (!fopt || pe == PE_Frame)
+            ? proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget)
+            : fopt->lineWidth;
 		if (lw == 2) {
 			if (opt->rect.isEmpty())
 				break;
@@ -566,10 +569,21 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		break;
 	}
 
+	case PE_PanelLineEdit: {
+        const QStyleOptionFrame *lineedit = qstyleoption_cast<const QStyleOptionFrame *>(opt);
+        if (!lineedit)
+            break;
+
+        p->fillRect(lineedit->rect, lineedit->palette.base());
+        if (lineedit->lineWidth > 0)
+            proxy()->drawPrimitive(PE_FrameLineEdit, lineedit, p, widget);
+        break;
+	}
+
 	case PE_PanelMenu: {
 		if (opt->rect.isEmpty())
 			break;
-		p->fillRect(opt->rect, opt->palette.window());
+		p->fillRect(opt->rect, opt->palette.button());
 		break;
 	}
 
@@ -788,27 +802,27 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 		p->save();
 		int x,y,w,h;
-		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
+		scalePainter(p, hdr->rect).getRect(&x, &y, &w, &h);
 		const bool sunken = on || down;
 		const int x2 = x+w-1;
 		const int y2 = y+h-1;
 
 		// Bevel
-		p->setPen(sunken ? opt->palette.mid().color() : opt->palette.light().color());
+		p->setPen(sunken ? hdr->palette.mid().color() : hdr->palette.light().color());
 		p->drawLine(x, y, x2-1, y);
 		p->drawLine(x, y, x, y2-1);
-		p->setPen(sunken ? opt->palette.light().color() : opt->palette.mid().color());
+		p->setPen(sunken ? hdr->palette.light().color() : hdr->palette.mid().color());
 		p->drawLine(x+1, y2-1, x2-1, y2-1);
 		p->drawLine(x2-1, y+1, x2-1, y2-1);
-		p->setPen(opt->palette.shadow().color());
+		p->setPen(hdr->palette.shadow().color());
 		p->drawLine(x, y2, x2, y2);
 		p->drawLine(x2, y, x2, y2);
 		
 		if (sunken)
-			p->fillRect(x+1, y+1, w-3, h-3, opt->palette.button());
+			p->fillRect(x+1, y+1, w-3, h-3, hdr->palette.button());
 		else
 			renderGradient( p, QRect(x+1, y+1, w-3, h-3),
-							opt->palette.button().color(), !horizontal );
+							hdr->palette.button().color(), !horizontal );
 
 		p->restore();
 		break;
@@ -827,7 +841,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		btn.palette = opt->palette;
 		btn.rect = opt->rect;
 	    btn.state = (flags | State_Enabled | State_Raised) & ~State_Sunken;
-		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, nullptr);
+		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, widget);
 
 		p->save();
 		const QRect r(scalePainter(p, opt->rect));
@@ -976,7 +990,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		btn.palette = opt->palette;
 		btn.rect = opt->rect;
 	    btn.state = (opt->state & State_Enabled) | ((opt->state & State_Sunken) ? State_Sunken : State_Raised);
-		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, nullptr);
+		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, widget);
 
 		// Draw the arrow
 		QStyleOption arrow;
@@ -999,14 +1013,14 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				pe = PE_IndicatorArrowUp;
 		}
 
-		proxy()->drawPrimitive(pe, &arrow, p, nullptr);		
+		proxy()->drawPrimitive(pe, &arrow, p, widget);		
 		break;
 	}
 
 	// SPLITTER HANDLE
 	// -------------------------------------------------------------------
 	case CE_Splitter: {
-		proxy()->drawPrimitive(PE_IndicatorDockWidgetResizeHandle, opt, p, nullptr);		
+		proxy()->drawPrimitive(PE_IndicatorDockWidgetResizeHandle, opt, p, widget);		
 		break;
 	}
 
@@ -1107,7 +1121,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		p->save();
 		const QTabBar::Shape tbs = tb->shape;
 		const bool selected = tb->state & State_Selected;
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r(scalePainter(p, tb->rect));
 		const int x = r.x(), y = r.y(), bottom = r.bottom(), right = r.right();
 
 		switch (tbs) {
@@ -1443,9 +1457,14 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if ((menuitem->state & State_Enabled) && (menuitem->state & State_Selected))
 			qDrawShadePanel(p, menuitem->rect, menuitem->palette, true,
 							1, &menuitem->palette.midlight());
-		else
-			renderGradient(p, QRect(menuitem->rect.x(), menuitem->menuRect.y(), menuitem->rect.width(), menuitem->menuRect.height()),
+		else {
+			p->save();
+			p->setClipRect(menuitem->rect, Qt::IntersectClip);
+			renderGradient(p, QRect(menuitem->rect.x(), menuitem->menuRect.y() + 1,
+									menuitem->rect.width(), menuitem->menuRect.height() - 2),
 						   menuitem->palette.button().color(), false);
+			p->restore();
+		}
 
 		int tf = Qt::AlignCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine;
 		if (!proxy()->styleHint(SH_UnderlineShortcut, menuitem, widget))
@@ -1466,7 +1485,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 		const int tab = menuitem->reservedShortcutWidth;
 		const int checkcol = qMax<int>(menuitem->maxIconWidth, 20);
-		const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
+		const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, menuitem, widget);
 		
 		const bool enabled = menuitem->state & State_Enabled;
 		const bool checked = menuitem->checkType != QStyleOptionMenuItem::NotCheckable
@@ -1478,19 +1497,13 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if ( menuitem->menuItemType == QStyleOptionMenuItem::Separator ) {
 			p->save();
 			int x,y,w,h;
-			scalePainter(p, opt->rect).getRect(&x,&y,&w,&h);
+			scalePainter(p, menuitem->rect).getRect(&x,&y,&w,&h);
 			p->setPen( menuitem->palette.dark().color() );
 			p->drawLine( x, y, x+w-1, y );
 			p->setPen( menuitem->palette.light().color() );
 			p->drawLine( x, y+1, x+w-1, y+1 );
 			
 			p->restore();
-			break;
-		}
-
-		// Empty area (multi-column menu holes)
-		if ( menuitem->menuItemType == QStyleOptionMenuItem::EmptyArea ) {
-			p->fillRect(menuitem->rect, menuitem->palette.button());
 			break;
 		}
 
@@ -1510,10 +1523,10 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		QRect ir(x + MENU_ITEM_FRAME + checkcol + MENU_HMARGIN, y,
 				 tr.left() - (x + MENU_ITEM_FRAME + checkcol + MENU_HMARGIN) - MENU_HMARGIN, h);  // main text
 		if ( reverse ) {
-			cr = visualRect( opt->direction, menuitem->rect, cr );
-			sr = visualRect( opt->direction, menuitem->rect, sr );
-			tr = visualRect( opt->direction, menuitem->rect, tr );
-			ir = visualRect( opt->direction, menuitem->rect, ir );
+			cr = visualRect( menuitem->direction, menuitem->rect, cr );
+			sr = visualRect( menuitem->direction, menuitem->rect, sr );
+			tr = visualRect( menuitem->direction, menuitem->rect, tr );
+			ir = visualRect( menuitem->direction, menuitem->rect, ir );
 		}
 
 		// Do we have an icon?
@@ -1527,7 +1540,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			QIcon::Mode mode = enabled ? QIcon::Normal : QIcon::Disabled;
 			if (active && enabled)
 				mode = QIcon::Active;
-			const auto size = proxy()->pixelMetric(PM_SmallIconSize, opt, widget);
+			const auto size = proxy()->pixelMetric(PM_SmallIconSize, menuitem, widget);
 			const auto state = checked ? QIcon::On : QIcon::Off;
 			const QPixmap pixmap = menuitem->icon.pixmap(QSize(size,size), getDpr(p), mode, state);
 			QRect pmr(QPoint(0, 0), pixmap.size() / pixmap.devicePixelRatio());
@@ -1540,7 +1553,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				qDrawShadePanel(p, cr, menuitem->palette, true, MENU_ITEM_FRAME,
 								&menuitem->palette.midlight());
 			// Draw the check mark
-			QStyleOption check(*opt);
+			QStyleOption check(*menuitem);
 			check.state &= ~State_On;
 			check.rect = cr.adjusted(MENU_ITEM_FRAME, MENU_ITEM_FRAME, -MENU_ITEM_FRAME, -MENU_ITEM_FRAME);
 			proxy()->drawPrimitive(PE_IndicatorMenuCheckMark, &check, p, widget);
@@ -1576,7 +1589,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 		// Draw submenu indicator (if appropriate)
 		if (menuitem->menuItemType == QStyleOptionMenuItem::SubMenu) {
-			QStyleOption arrow(*opt);
+			QStyleOption arrow(*menuitem);
 			arrow.rect = sr;
 			arrow.state &= ~State_Sunken;
 			if (active && !enabled) {
@@ -1586,6 +1599,11 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			proxy()->drawPrimitive((reverse ? PE_IndicatorArrowLeft : PE_IndicatorArrowRight), &arrow, p, widget);
 		}
 		
+		break;
+	}
+
+	case CE_MenuEmptyArea: {
+		p->fillRect(opt->rect, opt->palette.button());
 		break;
 	}
 
@@ -1632,10 +1650,10 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				start = 2 * remains - start;
 
 #if QT_CONFIG(animation)
-			if (auto *anim = qobject_cast<QProgressStyleAnimation *>(d->animation(opt->styleObject)))
+			if (auto *anim = qobject_cast<QProgressStyleAnimation *>(d->animation(bar->styleObject)))
 				start = anim->progressStep(remains);
-			else if (opt->styleObject)
-				d->startAnimation(new QProgressStyleAnimation(d->animationFps, opt->styleObject));
+			else if (bar->styleObject)
+				d->startAnimation(new QProgressStyleAnimation(d->animationFps, bar->styleObject));
 #endif
 
 			if (horizontal)
@@ -1645,7 +1663,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				progressBar.setRect(x, y + start, w, length);
 		} else {
 #if QT_CONFIG(animation)
-			d->stopAnimation(opt->styleObject);
+			d->stopAnimation(bar->styleObject);
 #endif
 			const int progress = qBound(bar->minimum, bar->progress, qMax(bar->minimum, bar->maximum));
 			const qint64 totalSteps = qMax(Q_INT64_C(1), qint64(bar->maximum) - bar->minimum);
@@ -1762,19 +1780,19 @@ KlassikStyle::subElementRect(SubElement element, const QStyleOption *opt,
 			return QCommonStyle::subElementRect(element, opt, widget);
 
 		int dbw1 = 0, dbw2 = 0;
-		if (btn->features & QStyleOptionButton::AutoDefaultButton){
+		if (btn->features & (QStyleOptionButton::DefaultButton | QStyleOptionButton::AutoDefaultButton)) {
 			dbw1 = proxy()->pixelMetric(PM_ButtonDefaultIndicator, btn, widget);
 			dbw2 = dbw1 * 2;
 		}
 
-		const int dfw1 = proxy()->pixelMetric(PM_DefaultFrameWidth, btn, widget) + 1,
+		const int dfw1 = proxy()->pixelMetric(PM_DefaultFrameWidth, btn, widget) + 2,
 			      dfw2 = dfw1 * 2;
 
 		r.setRect(btn->rect.x() + dfw1 + dbw1 + 1,
 				  btn->rect.y() + dfw1 + dbw1 + 1,
 				  btn->rect.width() - dfw2 - dbw2 - 1,
 				  btn->rect.height()- dfw2 - dbw2 - 1);
-		r = visualRect(opt->direction, opt->rect, r);
+		r = visualRect(btn->direction, btn->rect, r);
 		break;
 	}
 	case SE_ProgressBarGroove: {
@@ -1820,7 +1838,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		field = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxEditField, widget);
 
 		// Draw combobox frame
-		if ((opt->subControls & SC_ComboBoxFrame) && frame.isValid()) {
+		if ((combobox->subControls & SC_ComboBoxFrame) && frame.isValid()) {
 			p->save();
 			int x,y,w,h;
 			scalePainter(p, frame).getRect(&x,&y,&w,&h);
@@ -1832,13 +1850,6 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			p->drawLine(x+1, y2, x2-1, y2);
 			p->drawLine(x, y+1, x, y2-1);
 			p->drawLine(x2, y+1, x2, y2-1);
-
-			// Ensure the edge notches are properly colored
-			p->setPen(combobox->palette.button().color());
-			p->drawPoint(x,y);
-			p->drawPoint(x,y2);
-			p->drawPoint(x2,y);
-			p->drawPoint(x2,y2);
 			
 			renderGradient( p, QRect(x+2, y+2, w-4, h-4),
 							combobox->palette.button().color(), false);
@@ -1855,7 +1866,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		}
 
 		// Draw combobox arrow
-	    if ((opt->subControls & SC_ComboBoxArrow) && arrow.isValid()) {
+	    if ((combobox->subControls & SC_ComboBoxArrow) && arrow.isValid()) {
 			QStyleOption arrowOpt;
 			arrowOpt.state = combobox->state;
 			arrowOpt.rect = arrow;
@@ -1864,13 +1875,14 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		}
 
 		// Draw combobox line edit
-		if ((opt->subControls & SC_ComboBoxEditField) && field.isValid()) {
+		if ((combobox->subControls & SC_ComboBoxEditField) && field.isValid()) {
 			if (combobox->editable)
 				qDrawShadeRect(p, field.adjusted(-1,-1,1,1), combobox->palette, true);
 			else if (combobox->state & State_HasFocus) {
 				QStyleOptionFocusRect focus;
 				focus.QStyleOption::operator=(*combobox);
 				focus.rect = proxy()->subElementRect(SE_ComboBoxFocusRect, combobox, widget);
+				focus.backgroundColor = combobox->palette.button().color();
 				focus.state |= State_FocusAtBorder;
 				proxy()->drawPrimitive(PE_FrameFocusRect, &focus, p, widget);
 			}
@@ -1911,6 +1923,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 				p->fillRect(x+2,y+2,w-4, h-4, 
 							(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
 				p->setPen(slider->palette.shadow().color());
+				p->setBrush(Qt::NoBrush);
 				p->drawRect(x+1, y+1, w-3, h-3);
 				p->setPen(slider->palette.light().color());
 				p->drawPoint(x+1,y2-1);
@@ -1982,7 +1995,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		}
 
 		// Tick marks
-		if (opt->subControls & SC_SliderTickmarks) {
+		if (slider->subControls & SC_SliderTickmarks) {
 			QStyleOptionSlider copy(*slider);
 			copy.subControls = SC_SliderTickmarks;
 			QCommonStyle::drawComplexControl(CC_Slider, &copy, p, widget);
@@ -2176,7 +2189,7 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 		int h = 16;
 		h = qMax(h, menuitem->fontMetrics.height());
 		if (!menuitem->icon.isNull()) {
-			const int iconExtent = proxy()->pixelMetric(PM_SmallIconSize, opt, widget);
+			const int iconExtent = proxy()->pixelMetric(PM_SmallIconSize, menuitem, widget);
 			h = qMax(h,
 					 menuitem->icon.actualSize(QSize(iconExtent,
 													 iconExtent)).height());
@@ -2187,7 +2200,7 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 		int w = size.width() + 2*MENU_ITEM_FRAME + 2*MENU_HMARGIN;
 		if (contents == CT_MenuItem) {			
 			const int maxpmw = menuitem->maxIconWidth;
-			const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, opt, widget);
+			const int dim = proxy()->pixelMetric(PM_MenuButtonIndicator, menuitem, widget);
 			w += dim + MENU_ARROW_HMARGIN; // Add space reserved for submenu arrow
 			w += qMax(maxpmw,20); // Area reserved for icon/checkmark
 			if (menuitem->text.contains(u'\t'))
