@@ -90,6 +90,6 @@ private:
 		return m_position == KDecoration3::DecorationButtonGroup::Position::Left;
 	}
 
-	KDecoration3::DecorationButtonGroup::Position m_position;
+	const KDecoration3::DecorationButtonGroup::Position m_position;
 	QBitmap m_iconBits;
 };

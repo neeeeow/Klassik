@@ -1,11 +1,11 @@
 /*
-   SPDX-FileCopyrightText: 2026-2027 neeeeow <https://github.com/neeeeow>
+  SPDX-FileCopyrightText: 2026-2027 neeeeow <https://github.com/neeeeow>
 
-   SPDX-FileCopyrightText: 1999-2001 Daniel Duley <mosfet@kde.org>
-   SPDX-FileCopyrightText: 1999-2001 Matthias Ettrich <ettrich@kde.org>
-   SPDX-FileCopyrightText: 1999-2001 Karol Szwed <gallium@kde.org>
+  SPDX-FileCopyrightText: 1999-2001 Daniel Duley <mosfet@kde.org>
+  SPDX-FileCopyrightText: 1999-2001 Matthias Ettrich <ettrich@kde.org>
+  SPDX-FileCopyrightText: 1999-2001 Karol Szwed <gallium@kde.org>
   
-   SPDX-License-Identifier: GPL-3.0-or-later
+  SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include "kde2.h"
@@ -41,7 +41,7 @@ colorBitmaps(QPainter *p, const QPalette &palette, int x, int y, int w,
 	const uchar *data[]={lightColor, midColor, midlightColor, darkColor,
 		blackColor, whiteColor};
 	
-	QColor colors[]={palette.light().color(), palette.mid().color(), palette.midlight().color(),
+	const QColor colors[]={palette.light().color(), palette.mid().color(), palette.midlight().color(),
 		palette.dark().color(), Qt::black, Qt::white};
 
 	int i;
@@ -119,10 +119,34 @@ pixmapIntensity(QPixmap &pixmap, float percent)
 }
 
 static QRect
-getScaledRect(const QRectF &rect, const qreal dpr)
+mapScaledRect(const QTransform &dt, const QRectF &rect)
 {
-	return QRect(qRound(rect.x() * dpr), qRound(rect.y() * dpr), qRound(rect.width() * dpr), qRound(rect.height() * dpr));
+	const QRectF mapped = dt.mapRect(rect);
+	const int x1 = qRound(mapped.left());
+	const int y1 = qRound(mapped.top());
+	const int x2 = qRound(mapped.right());
+	const int y2 = qRound(mapped.bottom());
+	return QRect(x1, y1, x2 - x1, y2 - y1);
 }
+
+static QTransform
+scalePainter(QPainter *p)
+{
+	/* Scales a QPainter and returns the QTransform used to scale up the painter to logical coordinates */
+	
+	const QTransform dt = p->deviceTransform();	  
+	if (dt.type() > QTransform::TxScale || !dt.isInvertible()
+		|| dt.m11() <= 0 || dt.m22() <= 0
+		|| (qFuzzyCompare(dt.m11(), qreal(1.0)) && qFuzzyCompare(dt.m22(), qreal(1.0))))
+		// if the device has rotate, shear, or projection transformations, then we don't do anything.
+		// we also skip non-invertable and unscaled transforms.
+		return QTransform();
+
+	// Invert the device transform
+	p->setWorldTransform(dt.inverted(), true);
+	return dt;
+}
+
 
 KDE2Decoration::KDE2Decoration(QObject *parent, const QVariantList &args) : Decoration(parent, args)
 {
@@ -166,8 +190,8 @@ KDE2Decoration::init()
 	connect(s.get(), &KDecoration3::DecorationSettings::decorationButtonsRightChanged, this, &KDE2Decoration::updateButtonsGeometry);
 	connect(window(), &KDecoration3::DecoratedWindow::sizeChanged, this, &KDE2Decoration::updateButtonsGeometry);
 	connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &KDE2Decoration::updateButtonsGeometry);
-    connect(window(), &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &KDE2Decoration::updateButtonsGeometry);
-    connect(window(), &KDecoration3::DecoratedWindow::shadedChanged, this, &KDE2Decoration::updateButtonsGeometry);
+	connect(window(), &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &KDE2Decoration::updateButtonsGeometry);
+	connect(window(), &KDecoration3::DecoratedWindow::shadedChanged, this, &KDE2Decoration::updateButtonsGeometry);
 
 	updateButtonsGeometry();
 	update();
@@ -216,11 +240,11 @@ KDE2Decoration::updateBorders()
 	m_grabBorderWidth = (m_borderWidth > 15) ? m_borderWidth + 15 : 2*m_borderWidth;
 	
 	const qreal scale = window()->scale();
-	QFontMetrics metrics(settings()->font());
-	int topBorderWidth = std::max(14, metrics.height() + 2) + TITLE_EDGE_TOP + TITLE_EDGE_BOTTOM;
-	m_titleHeight = topBorderWidth - ((TITLE_EDGE_TOP + TITLE_EDGE_BOTTOM)/scale);   
+	const QFontMetrics metrics(settings()->font());
+	const int topBorderWidth = std::max(14, metrics.height() + 2) + TITLE_EDGE_TOP + TITLE_EDGE_BOTTOM;
+	m_titleHeight = topBorderWidth - ((TITLE_EDGE_TOP + TITLE_EDGE_BOTTOM)/scale);	 
 	
-    setBorders(QMarginsF(m_borderWidth, topBorderWidth, m_borderWidth, window()->isMaximized() ? m_borderWidth : m_grabBorderWidth));
+	setBorders(QMarginsF(m_borderWidth, topBorderWidth, m_borderWidth, window()->isMaximized() ? m_borderWidth : m_grabBorderWidth));
 }
 
 void
@@ -229,14 +253,14 @@ KDE2Decoration::updateButtonsGeometry()
 	if (!m_leftButtons || !m_rightButtons)
 		return;
 
-	//TODO: set better geometry
 	const qreal scale = window()->scale();
+	const qreal buttonSize = qRound(m_titleHeight * scale) / scale;
 	const auto buttons = m_leftButtons->buttons() + m_rightButtons->buttons();
 	for (auto *button : buttons) {
 		if (button->type() == KDecoration3::DecorationButtonType::Spacer)
-			button->setGeometry(QRectF(0, 0, 2/scale, m_titleHeight));
+			button->setGeometry(QRectF(0, 0, 2 / scale, buttonSize));
 		else
-			button->setGeometry(QRectF(0, 0, m_titleHeight, m_titleHeight));
+			button->setGeometry(QRectF(0, 0, buttonSize, buttonSize));
 	}
 
 	m_leftButtons->setPos(QPointF(m_borderWidth, TITLE_EDGE_TOP/scale));
@@ -249,7 +273,7 @@ KDE2Decoration::updateButtonsGeometry()
 void
 KDE2Decoration::updateTitleBar()
 {
-	int x, width;	
+	qreal x, width;	
 	const qreal scale = window()->scale();
 	if (m_leftButtons && m_rightButtons) {
 		x = m_leftButtons->geometry().right() + 1/scale;
@@ -265,13 +289,13 @@ KDE2Decoration::updateTitleBar()
 void
 KDE2Decoration::createPixmaps()
 {
-	QPalette palette = window()->palette();
-	QColor activeTitleColor(window()->color(KDecoration3::ColorGroup::Active,
-											KDecoration3::ColorRole::TitleBar));
-	QColor inactiveTitleColor(window()->color(KDecoration3::ColorGroup::Inactive,
-											  KDecoration3::ColorRole::TitleBar));
-	QColor activeButtonColor(window()->color(QPalette::Active, QPalette::Button));
-	QColor inactiveButtonColor(window()->color(QPalette::Inactive, QPalette::Button));
+	const QPalette palette = window()->palette();
+	const QColor activeTitleColor(window()->color(KDecoration3::ColorGroup::Active,
+												  KDecoration3::ColorRole::TitleBar));
+	const QColor inactiveTitleColor(window()->color(KDecoration3::ColorGroup::Inactive,
+													KDecoration3::ColorRole::TitleBar));
+	const QColor activeButtonColor(window()->color(QPalette::Active, QPalette::Button));
+	const QColor inactiveButtonColor(window()->color(QPalette::Inactive, QPalette::Button));
 	const qreal scale = window()->scale();
 
 	// Titlebar stipple
@@ -312,7 +336,7 @@ KDE2Decoration::createPixmaps()
 	m_pixmaps.pinUpPix.fill(Qt::transparent);
 	p.begin( &m_pixmaps.pinUpPix );
 	colorBitmaps( &p, palette, 0, 0, 14, 14, true, pinup_white_bits,
-				  pinup_gray_bits, NULL, NULL, pinup_dgray_bits, NULL );
+				  pinup_gray_bits, nullptr, nullptr, pinup_dgray_bits, nullptr );
 	p.end();
 	m_pixmaps.pinUpPix.setMask(QBitmap::fromData(
 								   QSize(14, 14),
@@ -322,23 +346,23 @@ KDE2Decoration::createPixmaps()
 	m_pixmaps.pinDownPix.fill(Qt::transparent);
 	p.begin( &m_pixmaps.pinDownPix );
 	colorBitmaps( &p, palette, 0, 0, 14, 14, true, pindown_white_bits,
-				  pindown_gray_bits, NULL, NULL, pindown_dgray_bits, NULL );
+				  pindown_gray_bits, nullptr, nullptr, pindown_dgray_bits, nullptr );
 	p.end();
 	m_pixmaps.pinDownPix.setMask(QBitmap::fromData(
 									 QSize(14, 14),
 									 pindown_mask_bits, QImage::Format_MonoLSB));
 
-	auto drawButtonBackground = [](QPixmap &pixmap, const QColor &bg, bool sunken) {
+	auto drawButtonBackground = [](QPixmap &pixmap, const QColor &bg, const bool sunken) {
 		QPainter p;
-		int w = pixmap.width();
-		int h = pixmap.height();
-		int x2 = w-1;
-		int y2 = h-1;
+		const int w = pixmap.width();
+		const int h = pixmap.height();
+		const int x2 = w-1;
+		const int y2 = h-1;
 
 		// Colors
-		QColor light = bg.lighter(150);
-		QColor dark = bg.darker();
-		QColor mid = bg.darker(150);
+		const QColor light = bg.lighter(150);
+		const QColor dark = bg.darker();
+		const QColor mid = bg.darker(150);
 
 		// background
 		drawGradient(pixmap, bg.lighter(130), bg.darker(130));
@@ -350,7 +374,7 @@ KDE2Decoration::createPixmaps()
 		p.drawLine(0, 0, 0, y2);
 		p.setPen(light);
 		p.drawLine(x2, 0, x2, y2);
-	    p.drawLine(0, y2, x2, y2);
+		p.drawLine(0, y2, x2, y2);
 		p.setPen(dark);
 		p.drawRect(1, 1, w-3, h-3);
 		p.setPen(sunken ? mid : light);
@@ -365,20 +389,20 @@ KDE2Decoration::createPixmaps()
 	QSize buttonPixSize(qRound(m_titleHeight * scale), qRound(m_titleHeight * scale));	
 	m_pixmaps.leftBtnUpPix = QPixmap(buttonPixSize);
 	m_pixmaps.leftBtnUpPix.fill(Qt::transparent);
-    m_pixmaps.leftBtnDownPix = QPixmap(buttonPixSize);
+	m_pixmaps.leftBtnDownPix = QPixmap(buttonPixSize);
 	m_pixmaps.leftBtnDownPix.fill(Qt::transparent);
-    m_pixmaps.ileftBtnUpPix = QPixmap(buttonPixSize);
+	m_pixmaps.ileftBtnUpPix = QPixmap(buttonPixSize);
 	m_pixmaps.ileftBtnUpPix.fill(Qt::transparent);
-    m_pixmaps.ileftBtnDownPix = QPixmap(buttonPixSize);
+	m_pixmaps.ileftBtnDownPix = QPixmap(buttonPixSize);
 	m_pixmaps.ileftBtnDownPix.fill(Qt::transparent);
 
-    m_pixmaps.rightBtnUpPix = QPixmap(buttonPixSize);
+	m_pixmaps.rightBtnUpPix = QPixmap(buttonPixSize);
 	m_pixmaps.rightBtnUpPix.fill(Qt::transparent);
-    m_pixmaps.rightBtnDownPix = QPixmap(buttonPixSize);
+	m_pixmaps.rightBtnDownPix = QPixmap(buttonPixSize);
 	m_pixmaps.rightBtnDownPix.fill(Qt::transparent);
-    m_pixmaps.irightBtnUpPix = QPixmap(buttonPixSize);
+	m_pixmaps.irightBtnUpPix = QPixmap(buttonPixSize);
 	m_pixmaps.irightBtnUpPix.fill(Qt::transparent);
-    m_pixmaps.irightBtnDownPix = QPixmap(buttonPixSize);
+	m_pixmaps.irightBtnDownPix = QPixmap(buttonPixSize);
 	m_pixmaps.irightBtnDownPix.fill(Qt::transparent);
 	
 	drawButtonBackground( m_pixmaps.leftBtnUpPix, activeTitleColor, false );
@@ -400,52 +424,52 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 	int offset;
 
 	// Colors
-	QPalette palette = window()->palette();
-	QColor titleColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
-									  KDecoration3::ColorGroup::Inactive,
-									  KDecoration3::ColorRole::TitleBar));
-	QColor frameColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
-									  KDecoration3::ColorGroup::Inactive,
-									  KDecoration3::ColorRole::Frame));
-	QColor foregroundColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
-										   KDecoration3::ColorGroup::Inactive,
-										   KDecoration3::ColorRole::Foreground));
+	const QPalette palette = window()->palette();
+	const QColor titleColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
+											KDecoration3::ColorGroup::Inactive,
+											KDecoration3::ColorRole::TitleBar));
+	const QColor frameColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
+											KDecoration3::ColorGroup::Inactive,
+											KDecoration3::ColorRole::Frame));
+	const QColor foregroundColor(window()->color(window()->isActive() ? KDecoration3::ColorGroup::Active :
+												 KDecoration3::ColorGroup::Inactive,
+												 KDecoration3::ColorRole::Foreground));
+
+	// Scale our QPainter as appropriate
+	p->save();
+	p->setRenderHint(QPainter::Antialiasing, false);
+	const QTransform dt = scalePainter(p);
 
 	// Window scale
-	const qreal scale = window()->scale();
+	const qreal scale = dt.isIdentity() ? 1.0 : dt.m11();
 	const int scaledTitleHeight = qRound(m_titleHeight * scale);
 	const int scaledBorderWidth = qRound(m_borderWidth * scale);
 	const int scaledGrabBorderWidth = qRound(m_grabBorderWidth * scale);
 
-	// Scale our QPainter as appropriate
-	p->setRenderHint(QPainter::Antialiasing, false);
-	p->save();
-	p->scale(1/scale, 1/scale);
-
 	// Obtain widget bounds.
-    QRect r(getScaledRect(rect(), scale));
-    int x = r.x();
-    int y = r.y();
-    int x2 = r.width() - 1;
-    int y2 = r.height() - 1;
-    int w  = r.width();
-    int h  = r.height();
+	QRect r = mapScaledRect(dt, rect());
+	const int x = r.x();
+	const int y = r.y();
+	const int x2 = r.right();
+	const int y2 = r.bottom();
+	const int w	 = r.width();
+	const int h	 = r.height();
 
 	// Fill the background of the decoration with the window color, since
 	// with HiDPI scaling small 1px gaps can sometimes appear due to qdrawutil.h's rounding
-	p->fillRect(r.adjusted(-1,-1,1,1), palette.window());
+	p->fillRect(r, palette.window());
 
 	// Determine where to place the extended left titlebar
-	int leftFrameStart = (h > 42) ? y+scaledTitleHeight+26 : y+scaledTitleHeight;
+	const int leftFrameStart = (h > 42) ? y+scaledTitleHeight+26 : y+scaledTitleHeight;
 
 	// Determine where to make the titlebar color transition
-	r = getScaledRect(titleBar(), scale);
-	int rightOffset = r.x()+r.width()+1;
+	r = mapScaledRect(dt, titleBar());
+	const int rightOffset = r.x()+r.width()+1;
 
 	// Create a disposable pixmap buffer for the titlebar
 	// very early before drawing begins so there is no lag
 	// during painting pixels.
-    QPixmap titleBuffer( rightOffset-3, scaledTitleHeight + 1 );
+	QPixmap titleBuffer(rightOffset - x - 3, scaledTitleHeight + 1 );
 	titleBuffer.fill(Qt::transparent);
 	
 	// Draw an outer black frame
@@ -459,11 +483,11 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 
 	// Draw titlebar colour separator line
 	p->setPen(titleColor.darker());
-	p->drawLine(rightOffset-1, y+1, rightOffset-1, scaledTitleHeight +2);
+	p->drawLine(rightOffset-1, y+1, rightOffset-1, y+scaledTitleHeight+2);
 
 	p->fillRect(x+2, y+scaledTitleHeight+3,
-	           scaledBorderWidth-4, leftFrameStart+scaledBorderWidth-y-scaledTitleHeight-8,
-	           titleColor);
+				scaledBorderWidth-4, leftFrameStart+scaledBorderWidth-y-scaledTitleHeight-8,
+				titleColor);
 
 	
 	// Finish drawing the titlebar extension
@@ -472,22 +496,22 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 	p->setPen(titleColor.darker(150));
 	p->drawLine(x+scaledBorderWidth-2, y+scaledTitleHeight+3, x+scaledBorderWidth-2, leftFrameStart-2);
 	
-    // Fill out the border edges
-    p->setPen(frameColor.lighter());
-    p->drawLine(rightOffset, y+1, x2-1, y+1);
-    p->drawLine(x+1, leftFrameStart+scaledBorderWidth-3, x+1, y2-1);
-    p->setPen(frameColor.darker());
-    p->drawLine(x2-1, y+1, x2-1, y2-1);
-    p->drawLine(x+1, y2-1, x2-1, y2-1);
+	// Fill out the border edges
+	p->setPen(frameColor.lighter());
+	p->drawLine(rightOffset, y+1, x2-1, y+1);
+	p->drawLine(x+1, leftFrameStart+scaledBorderWidth-3, x+1, y2-1);
+	p->setPen(frameColor.darker());
+	p->drawLine(x2-1, y+1, x2-1, y2-1);
+	p->drawLine(x+1, y2-1, x2-1, y2-1);
 
 	p->setPen(frameColor);
 	QPolygon a;
-	QBrush brush( frameColor, Qt::SolidPattern );
+	const QBrush brush( frameColor, Qt::SolidPattern );
 	p->setBrush(brush);
-	a.setPoints( 4, x+2,             leftFrameStart+scaledBorderWidth-4,
+	a.setPoints( 4, x+2,			 leftFrameStart+scaledBorderWidth-4,
 				 x+scaledBorderWidth-2, leftFrameStart,
 				 x+scaledBorderWidth-2, y2-2,
-				 x+2,             y2-2);
+				 x+2,			  y2-2);
 	p->drawPolygon(a);
 	p->fillRect(x2-scaledBorderWidth+2, y+scaledTitleHeight+3,
 				scaledBorderWidth-3, y2-y-scaledTitleHeight-4,
@@ -497,11 +521,13 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 	if (!window()->isMaximized()) {
 		// We need to use non-scaled coordinates here, since qDrawShadePanel scales things internally, and as such
 		// if we pre-scale the painter things get ugly.
-		int x = rect().x();
-		int x2 = rect().width() - 1;
-		int y2 = rect().height() - 1;
-		int w  = rect().width();
-		p->scale(scale, scale);
+		const int x = rect().x();
+		const int x2 = rect().right() - 1; // remember -1 since rect() is a QRectF!!
+		const int y2 = rect().bottom() - 1;
+		const int w	 = rect().width();
+		p->save();
+		if (!dt.isIdentity()) // revert the painter transformation!
+			p->setWorldTransform(dt, true);
 		
 		if (w > 50) {
 			qDrawShadePanel(p, x+1, y2-m_grabBorderWidth+2, 2*m_borderWidth+12, m_grabBorderWidth-2,
@@ -518,7 +544,7 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 							&palette.window() :
 							&palette.mid());
 		offset = scaledGrabBorderWidth;
-		p->scale(1/scale, 1/scale);
+		p->restore();
 	} else {
 		p->fillRect(x+2, y2-scaledBorderWidth+2, w-4, scaledBorderWidth-3,
 					frameColor);
@@ -526,8 +552,8 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 	}
 
 	// Draw a frame around the wrapped widget.
-    p->setPen( frameColor.darker() );
-    p->drawRect( x+scaledBorderWidth-1, y+scaledTitleHeight+3, w-2*scaledBorderWidth+1, h-scaledTitleHeight-offset-3 );
+	p->setPen( frameColor.darker() );
+	p->drawRect( x+scaledBorderWidth-1, y+scaledTitleHeight+3, w-2*scaledBorderWidth+1, h-scaledTitleHeight-offset-3 );
 	
 	// Fill with frame color behind RHS buttons
 	p->fillRect( rightOffset, y+2, x2-rightOffset-1, scaledTitleHeight+1, frameColor);
@@ -536,17 +562,17 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 	QPainter p2(&titleBuffer);
 
 	// Draw the title bar background
-	p2.fillRect(0, 0, rightOffset - 3, scaledTitleHeight + 1, titleColor);
+	p2.fillRect(titleBuffer.rect(), titleColor);
 
 	// Draw the title text on the pixmap
 	QFont fnt = settings()->font();
-	fnt.setPointSize(fnt.pointSize() * scale);
+	fnt.setPointSizeF(fnt.pointSizeF() * scale);
 	p2.setFont(fnt);
 
 	// Draw the titlebar stipple if active and available
 	if (window()->isActive() && !m_pixmaps.titlePix.isNull()) {
-		QFontMetrics fm(fnt);
-		int captionWidth = fm.horizontalAdvance(window()->caption());
+		const QFontMetrics fm(fnt);
+		const int captionWidth = fm.horizontalAdvance(window()->caption());
 		if (window()->caption().isRightToLeft())
 			p2.drawTiledPixmap(r.x(), 0, r.width()-captionWidth-4,
 							   scaledTitleHeight+1, m_pixmaps.titlePix);
@@ -561,13 +587,13 @@ KDE2Decoration::paint(QPainter *p, const QRectF &repaintRegion)
 				window()->caption());
 	p2.end();
 
-	p->drawPixmap(rect().x()+2, rect().y()+2, titleBuffer);
+	p->drawPixmap(x+2, y+2, titleBuffer);
+	p->restore();
+	
 	if (m_leftButtons)
 		m_leftButtons->paint(p, repaintRegion);
 	if (m_rightButtons)
-		m_rightButtons->paint(p, repaintRegion);
-
-	p->restore();
+		m_rightButtons->paint(p, repaintRegion);	
 }
 
 KDE2Button::KDE2Button(KDecoration3::DecorationButtonType type,
@@ -650,22 +676,22 @@ void
 KDE2Button::paint(QPainter *p, const QRectF &repaintRegion)
 {
 	Q_UNUSED(repaintRegion);
-
-	auto *deco = qobject_cast<KDE2Decoration *>(decoration());
-    if (!deco)
-        return;
-    const KDE2Pixmaps &pixmaps = deco->pixmaps();
-
 	if (type() == KDecoration3::DecorationButtonType::Spacer)
 		return;
 
+	const auto *deco = qobject_cast<KDE2Decoration *>(decoration());
+	if (!deco)
+		return;
+	const KDE2Pixmaps &pixmaps = deco->pixmaps();
+
 	// Get scaled button geometry
-	const qreal scale = deco->window()->scale();
-	QRect geometryScaled = getScaledRect(geometry(), scale);
-	int x = geometryScaled.x();
-	int y = geometryScaled.y();
-	int w  = geometryScaled.width();
-	int h = geometryScaled.height();
+	p->save();
+	p->setRenderHint(QPainter::Antialiasing, false);
+	const QRect geometryScaled = mapScaledRect(scalePainter(p), geometry());
+	const int x = geometryScaled.x();
+	const int y = geometryScaled.y();
+	const int w	 = geometryScaled.width();
+	const int h = geometryScaled.height();
 	
 	const bool active = deco->window()->isActive();
 	if (!m_iconBits.isNull()) {
@@ -686,27 +712,27 @@ KDE2Button::paint(QPainter *p, const QRectF &repaintRegion)
 				btnbg = active ?
 					pixmaps.rightBtnUpPix : pixmaps.irightBtnUpPix;
 		}
-		p->drawPixmap(x,y,btnbg);
+		p->drawPixmap(geometryScaled,btnbg);
 
 		// Next draw the button icon
-		bool darkDeco = qGray(decoration()->window()->color(
-								  KDecoration3::ColorGroup::Active,
-								  isLeft() ? KDecoration3::ColorRole::TitleBar : KDecoration3::ColorRole::Frame).rgb()) > 127;
+		const bool darkDeco = qGray(decoration()->window()->color(
+										KDecoration3::ColorGroup::Active,
+										isLeft() ? KDecoration3::ColorRole::TitleBar : KDecoration3::ColorRole::Frame).rgb()) > 127;
 
 		if (isHovered())
 			p->setPen( darkDeco ? Qt::darkGray : Qt::lightGray );
 		else
 			p->setPen( darkDeco ? Qt::black : Qt::white );
 
-		int xOff = x + (w-10)/2;
-		int yOff = y + (h-10)/2;
+		const int xOff = x + (w-10)/2;
+		const int yOff = y + (h-10)/2;
 		p->drawPixmap(isPressed() ? xOff+1: xOff, isPressed() ? yOff+1 : yOff, m_iconBits);
 	} else {
 		QPixmap btnpix;
 		if (type() == KDecoration3::DecorationButtonType::OnAllDesktops) {
 			btnpix = isChecked() ? pixmaps.pinDownPix : pixmaps.pinUpPix;
 		} else {
-			int iconSize = KIconLoader::global()->currentSize(KIconLoader::Small);
+			const int iconSize = KIconLoader::global()->currentSize(KIconLoader::Small);
 			btnpix = decoration()->window()->icon().pixmap(iconSize,iconSize);
 		}
 
@@ -714,12 +740,13 @@ KDE2Button::paint(QPainter *p, const QRectF &repaintRegion)
 			btnpix = pixmapIntensity(btnpix, 0.8);
 
 		if (w < 16) {
-		    btnpix.convertFromImage(btnpix.toImage().scaled(12, 12));
+			btnpix.convertFromImage(btnpix.toImage().scaled(12, 12));
 			p->drawPixmap(x,y,btnpix);
 		} else {
 			p->drawPixmap(x + w/2-8, y + h/2-8, btnpix);
 		}		
 	}
+	p->restore();
 }
 
 #include "kde2.moc"

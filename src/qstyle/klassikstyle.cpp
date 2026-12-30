@@ -42,10 +42,11 @@ scalePainter(QPainter *p, const QRect &rect)
 		return rect;
 
 	const QTransform dt = p->deviceTransform();
-	// if the device has rotate, shear, or projection transformations, then we don't do anything.
-	// of course, if it is an identity matrix we also skip, because then there's nothing to
-	// invert.
-	if (dt.type() > QTransform::TxScale || dt.isIdentity())
+	if (dt.type() > QTransform::TxScale || !dt.isInvertible()
+		|| dt.m11() <= 0 || dt.m22() <= 0
+		|| (qFuzzyCompare(dt.m11(), qreal(1.0)) && qFuzzyCompare(dt.m22(), qreal(1.0))))
+		// if the device has rotate, shear, or projection transformations, then we don't do anything.
+		// we also skip non-invertable and unscaled transforms.
 		return rect;
 
 	// Invert the device transform
@@ -323,7 +324,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		p->save();			
 
 		int x,y,w,h;		
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r = scalePainter(p, opt->rect);
 		r.getRect(&x, &y, &w, &h);
 		const bool sunken = on || down;
 		const int x2 = x+w-1;
@@ -457,7 +458,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		radio.setMask(mask);
 
 		p->save();
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r = scalePainter(p, opt->rect);
 		const int xoffset = r.width() / 2 - radio.width() / 2;
 		const int yoffset = r.height() / 2 - radio.height() / 2;	
 		p->drawPixmap(r.x() + xoffset, r.y() + yoffset, radio);
@@ -508,7 +509,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (!fropt || fropt->rect.isEmpty())
 			break;
 		p->save();
-		const QRect r(scalePainter(p, fropt->rect));
+		const QRect r = scalePainter(p, fropt->rect);
 			
 		p->setBackgroundMode(Qt::TransparentMode);
 		QColor bg_col = fropt->backgroundColor;
@@ -735,7 +736,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		}
 
 		p->save();
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r = scalePainter(p, opt->rect);
 		if ( down )
 			p->translate( proxy()->pixelMetric( PM_ButtonShiftHorizontal, opt, widget ),
 						  proxy()->pixelMetric( PM_ButtonShiftVertical, opt, widget ) );
@@ -844,7 +845,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, widget);
 
 		p->save();
-		const QRect r(scalePainter(p, opt->rect));
+		const QRect r = scalePainter(p, opt->rect);
 
 		if ( m_styleType != B3 ) {
 			// HighColor & Default scrollbar
@@ -1121,7 +1122,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		p->save();
 		const QTabBar::Shape tbs = tb->shape;
 		const bool selected = tb->state & State_Selected;
-		const QRect r(scalePainter(p, tb->rect));
+		const QRect r = scalePainter(p, tb->rect);
 		const int x = r.x(), y = r.y(), bottom = r.bottom(), right = r.right();
 
 		switch (tbs) {
@@ -1832,10 +1833,9 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		const bool sunken = (combobox->state & (State_On | State_Sunken));
 
 		// QRect's corresponding to combobox frame, arrow, and entry field
-		QRect frame, arrow, field;
-		frame = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxFrame, widget);
-		arrow = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxArrow, widget);
-		field = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxEditField, widget);
+		const QRect frame = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxFrame, widget);
+		const QRect arrow = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxArrow, widget);
+		const QRect field = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxEditField, widget);
 
 		// Draw combobox frame
 		if ((combobox->subControls & SC_ComboBoxFrame) && frame.isValid()) {
@@ -1905,7 +1905,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			const QRect groove = proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget);
 			if (!groove.isEmpty()) {
 				p->save();
-				const QRect r(scalePainter(p, groove));
+				const QRect r = scalePainter(p, groove);
 										
 				const int gcenter = (horizontal ? r.height() : r.width()) / 2;
 				const QRect gr = horizontal
