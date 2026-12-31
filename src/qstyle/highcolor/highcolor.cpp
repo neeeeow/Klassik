@@ -10,7 +10,7 @@
    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-#include "klassikstyle.h"
+#include "highcolor.h"
 #include "bitmaps.h"
 
 #include <climits>
@@ -28,6 +28,19 @@
 #define MENU_ITEM_FRAME 1
 #define MENU_ACCEL_SPACING 12
 #define MENU_ARROW_HMARGIN 6
+
+QStyle *
+HighColorStylePlugin::create(const QString &key)
+{
+	if (key.compare(QStringLiteral("Klassik"), Qt::CaseInsensitive) == 0)
+		return new HighColorStyle(HighColorStyle::Default);
+	else if (key.compare(QStringLiteral("HighColor Klassik"), Qt::CaseInsensitive) == 0)
+		return new HighColorStyle(HighColorStyle::HighColor);
+	else if (key.compare(QStringLiteral("B3/Klassik"), Qt::CaseInsensitive) == 0)
+		return new HighColorStyle(HighColorStyle::B3);
+
+	return nullptr;
+}
 
 static qreal
 getDpr(const QPainter *p) {		
@@ -171,11 +184,11 @@ secondSubLineRect(const QStyleOptionSlider *sb, const QRect &addline, const QRec
 	return subline2.intersects(groove) ? QRect() : subline2;
 }
 
-KlassikStyle::KlassikStyle(StyleType type)
+HighColorStyle::HighColorStyle(StyleType type)
 	: QCommonStyle(), m_styleType(type) {}
 
 void
-KlassikStyle::polish(QWidget *widget)
+HighColorStyle::polish(QWidget *widget)
 {
 	if (widget && widget->inherits("QAbstractButton"))
 		widget->setAttribute(Qt::WA_Hover, true);
@@ -184,7 +197,7 @@ KlassikStyle::polish(QWidget *widget)
 }
 
 void
-KlassikStyle::unpolish(QWidget *widget)
+HighColorStyle::unpolish(QWidget *widget)
 {
 	if (widget && widget->inherits("QAbstractButton"))
 		widget->setAttribute(Qt::WA_Hover, false);
@@ -193,7 +206,7 @@ KlassikStyle::unpolish(QWidget *widget)
 }
 
 void
-KlassikStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
+HighColorStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
 							 bool horizontal) const
 {
 	if (!p || r.isEmpty())
@@ -214,7 +227,7 @@ KlassikStyle::renderGradient(QPainter *p, const QRect &r, const QColor &color,
 }
 
 void
-KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
+HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 							QPainter *p, const QWidget *widget) const
 {
 	if (!p || !opt)
@@ -798,7 +811,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 }
 
 void
-KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
+HighColorStyle::drawControl(ControlElement control, const QStyleOption *opt,
 						  QPainter *p, const QWidget *widget) const
 {
 	if (!p || !opt)
@@ -1776,7 +1789,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 }
 
 QRect
-KlassikStyle::subElementRect(SubElement element, const QStyleOption *opt,
+HighColorStyle::subElementRect(SubElement element, const QStyleOption *opt,
 							   const QWidget *widget) const
 {
 	QRect r;
@@ -1827,7 +1840,7 @@ KlassikStyle::subElementRect(SubElement element, const QStyleOption *opt,
 }
 
 void
-KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
+HighColorStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
 								   QPainter *p, const QWidget *widget) const
 {
 	if (!p || !opt)
@@ -2070,7 +2083,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 }
 
 QRect
-KlassikStyle::subControlRect(ComplexControl control,
+HighColorStyle::subControlRect(ComplexControl control,
 							 const QStyleOptionComplex *opt,
 							 SubControl sc,
 							 const QWidget *widget) const
@@ -2178,7 +2191,7 @@ KlassikStyle::subControlRect(ComplexControl control,
 }
 
 QStyle::SubControl
-KlassikStyle::hitTestComplexControl(ComplexControl control,
+HighColorStyle::hitTestComplexControl(ComplexControl control,
 									const QStyleOptionComplex *opt,
 									const QPoint &pos,
 									const QWidget *widget) const
@@ -2211,7 +2224,7 @@ KlassikStyle::hitTestComplexControl(ComplexControl control,
 }
 
 int
-KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
+HighColorStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 							const QWidget *widget) const
 {
 	int ret = 0;
@@ -2353,7 +2366,7 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 }
 
 QSize
-KlassikStyle::sizeFromContents(ContentsType contents,
+HighColorStyle::sizeFromContents(ContentsType contents,
 							   const QStyleOption *opt,
 							   const QSize &contentsSize,
 							   const QWidget *widget) const
@@ -2471,7 +2484,7 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 }
 
 int
-KlassikStyle::styleHint(StyleHint sh, const QStyleOption *opt,
+HighColorStyle::styleHint(StyleHint sh, const QStyleOption *opt,
 						const QWidget *widget,
 						QStyleHintReturn *hret) const
 {
