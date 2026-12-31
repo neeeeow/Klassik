@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3" viewBox="0 0 4 3">
+  <defs>
+    <linearGradient id="vBg" x1="0" y1="1" x2="0" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0250" stop-color="#d8dadb"/>
+      <stop offset="0.0750" stop-color="#e0e0e1"/>
+      <stop offset="0.1250" stop-color="#e3e3e3"/>
+      <stop offset="0.1750" stop-color="#e3e3e4"/>
+      <stop offset="0.2250" stop-color="#e2e2e3"/>
+      <stop offset="0.3250" stop-color="#dedfe0"/>
+      <stop offset="0.3750" stop-color="#dbdcdd"/>
+      <stop offset="0.4750" stop-color="#d7d9db"/>
+      <stop offset="0.5250" stop-color="#d4d6d9"/>
+      <stop offset="0.5750" stop-color="#d3d6d8"/>
+      <stop offset="0.6250" stop-color="#d1d4d7"/>
+      <stop offset="0.6750" stop-color="#d2d4d7"/>
+      <stop offset="0.8750" stop-color="#d8dadc"/>
+      <stop offset="0.9250" stop-color="#d8dadb"/>
+      <stop offset="0.9750" stop-color="#d1d3d6"/>
+    </linearGradient>
+    <linearGradient id="hShade" x1="0" y1="0" x2="20" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0750" stop-color="#969ca4" stop-opacity="0.1789"/>
+      <stop offset="0.1250" stop-color="#969ca4" stop-opacity="0.2085"/>
+      <stop offset="0.1750" stop-color="#969ca4" stop-opacity="0.1465"/>
+      <stop offset="0.2250" stop-color="#969ca4" stop-opacity="0.0000"/>
+      <stop offset="0.7750" stop-color="#969ca4" stop-opacity="0.0000"/>
+      <stop offset="0.8250" stop-color="#969ca4" stop-opacity="0.1439"/>
+      <stop offset="0.8750" stop-color="#969ca4" stop-opacity="0.2047"/>
+      <stop offset="0.9250" stop-color="#969ca4" stop-opacity="0.1754"/>
+    </linearGradient>
+    <linearGradient id="bdrR" x1="0" y1="0" x2="0" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0238" stop-color="#346e8c"/>
+      <stop offset="0.8810" stop-color="#346e8c"/>
+      <stop offset="0.9286" stop-color="#a9c2ce"/>
+      <stop offset="0.9762" stop-color="#ccdbe2"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-16,0)">
+    <path d="M0.5,22 V2.5 Q0.5,0.5 2.5,0.5 H16.2 Q18.8,0.5 19.5,4.1 V22 Z" fill="url(#vBg)"/>
+    <path d="M0.5,22 V2.5 Q0.5,0.5 2.5,0.5 H16.2 Q18.8,0.5 19.5,4.1 V22 Z" fill="url(#hShade)"/>
+    <path d="M0.5,21 V2.5 Q0.5,0.5 2.5,0.5 H10" fill="none" stroke="#346e8c" stroke-width="1"/>
+    <path d="M10,0.5 H16.2 Q18.8,0.5 19.5,4.1 V21" fill="none" stroke="url(#bdrR)" stroke-width="1"/>
+  </g>
+</svg>

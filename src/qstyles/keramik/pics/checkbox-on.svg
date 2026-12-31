@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17">
+  <defs>
+    <linearGradient id="shB" x1="0" y1="14.3" x2="0" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.4400" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8150" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </linearGradient>
+    <linearGradient id="shT" x1="0" y1="4.3" x2="0" y2="1.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.4400" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8150" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </linearGradient>
+    <linearGradient id="shR" x1="13.3" y1="0" x2="16" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.4400" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8150" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </linearGradient>
+    <linearGradient id="shL" x1="3.7" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.4400" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8150" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </linearGradient>
+    <radialGradient id="shBR" cx="12.7" cy="13.7" r="3.3" gradientUnits="userSpaceOnUse">
+      <stop offset="0.1818" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.5418" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8486" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </radialGradient>
+    <radialGradient id="shBL" cx="4.3" cy="13.7" r="3.3" gradientUnits="userSpaceOnUse">
+      <stop offset="0.1818" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.5418" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8486" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </radialGradient>
+    <radialGradient id="shTL" cx="4.3" cy="4.9" r="3.3" gradientUnits="userSpaceOnUse">
+      <stop offset="0.1818" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.5418" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8486" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </radialGradient>
+    <radialGradient id="shTR" cx="12.7" cy="4.9" r="3.3" gradientUnits="userSpaceOnUse">
+      <stop offset="0.1818" stop-color="#000000" stop-opacity="0.5000"/>
+      <stop offset="0.5418" stop-color="#000000" stop-opacity="0.4118"/>
+      <stop offset="0.8486" stop-color="#000000" stop-opacity="0.1373"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </radialGradient>
+    <linearGradient id="bdrG" x1="0" y1="0" x2="0" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0333" stop-color="#f3f5f8"/>
+      <stop offset="0.1000" stop-color="#e3e9ef"/>
+      <stop offset="0.1667" stop-color="#cfd9e4"/>
+      <stop offset="0.2333" stop-color="#bac8d7"/>
+      <stop offset="0.3000" stop-color="#a2b6c9"/>
+      <stop offset="0.3667" stop-color="#89a2bb"/>
+      <stop offset="0.4333" stop-color="#7693b0"/>
+      <stop offset="0.5000" stop-color="#6586a6"/>
+      <stop offset="0.6333" stop-color="#456d94"/>
+      <stop offset="0.7000" stop-color="#37618b"/>
+      <stop offset="0.7667" stop-color="#295684"/>
+      <stop offset="0.8333" stop-color="#1c4c7c"/>
+      <stop offset="0.9000" stop-color="#114476"/>
+      <stop offset="0.9667" stop-color="#083c70"/>
+    </linearGradient>
+    <linearGradient id="lHl" x1="0" y1="1" x2="0" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0385" stop-color="#fcfdfd"/>
+      <stop offset="0.1154" stop-color="#f9fafb"/>
+      <stop offset="0.2692" stop-color="#fbfcfd"/>
+      <stop offset="0.4231" stop-color="#fbfcfd"/>
+      <stop offset="0.5000" stop-color="#f9fbfc"/>
+      <stop offset="0.5769" stop-color="#f8fafc"/>
+      <stop offset="0.7308" stop-color="#f6f8fa"/>
+      <stop offset="0.8077" stop-color="#f2f5f8"/>
+      <stop offset="0.9615" stop-color="#e4eaf0"/>
+    </linearGradient>
+    <linearGradient id="rHl" x1="0" y1="1" x2="0" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0385" stop-color="#fbfcfd"/>
+      <stop offset="0.1154" stop-color="#fdfdfe"/>
+      <stop offset="0.2692" stop-color="#fdfdfe"/>
+      <stop offset="0.5769" stop-color="#f8fafb"/>
+      <stop offset="0.6538" stop-color="#f4f6f9"/>
+      <stop offset="0.8077" stop-color="#e6ebf1"/>
+      <stop offset="0.8846" stop-color="#e6ebf1"/>
+      <stop offset="0.9615" stop-color="#edf1f5"/>
+    </linearGradient>
+    <linearGradient id="b12" x1="1" y1="0" x2="14" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0385" stop-color="#ebf0f4"/>
+      <stop offset="0.1154" stop-color="#eef2f6"/>
+      <stop offset="0.1923" stop-color="#eff3f7"/>
+      <stop offset="0.2692" stop-color="#f4f7f9"/>
+      <stop offset="0.3462" stop-color="#f0f3f7"/>
+      <stop offset="0.4231" stop-color="#edf1f5"/>
+      <stop offset="0.5769" stop-color="#f0f4f7"/>
+      <stop offset="0.7308" stop-color="#eff3f7"/>
+      <stop offset="0.8077" stop-color="#eaeef3"/>
+      <stop offset="0.8846" stop-color="#e7ecf2"/>
+      <stop offset="0.9615" stop-color="#e6ebf1"/>
+    </linearGradient>
+    <linearGradient id="b13" x1="1" y1="0" x2="14" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0385" stop-color="#e4eaf0"/>
+      <stop offset="0.1154" stop-color="#e6ebf1"/>
+      <stop offset="0.1923" stop-color="#e6ecf1"/>
+      <stop offset="0.4231" stop-color="#ecf0f4"/>
+      <stop offset="0.5769" stop-color="#ebf0f4"/>
+      <stop offset="0.6538" stop-color="#edf1f5"/>
+      <stop offset="0.7308" stop-color="#f0f4f7"/>
+      <stop offset="0.8077" stop-color="#f0f4f7"/>
+      <stop offset="0.8846" stop-color="#edf1f5"/>
+      <stop offset="0.9615" stop-color="#edf1f5"/>
+    </linearGradient>
+    <linearGradient id="wellL" x1="0" y1="3" x2="0" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0.06" stop-color="#585858"/>
+      <stop offset="0.17" stop-color="#616161"/>
+      <stop offset="0.28" stop-color="#6e6e6e"/>
+      <stop offset="0.83" stop-color="#6e6e6e"/>
+      <stop offset="0.94" stop-color="#7f7f7f"/>
+    </linearGradient>
+  </defs>
+  <rect x="3.7" y="4.3" width="9.6" height="10" rx="0.6" fill="#000000" fill-opacity="0.5000"/>
+  <rect x="4.3" y="14.3" width="8.4" height="2.7" fill="url(#shB)"/>
+  <rect x="4.3" y="1.6" width="8.4" height="2.7" fill="url(#shT)"/>
+  <rect x="13.3" y="4.9" width="2.7" height="8.8" fill="url(#shR)"/>
+  <rect x="1" y="4.9" width="2.7" height="8.8" fill="url(#shL)"/>
+  <path d="M13.3000,13.7000 L16.0000,13.7000 A3.3000,3.3000 0 0 1 12.7000,17.0000 L12.7000,14.3000 A0.6000,0.6000 0 0 0 13.3000,13.7000 Z" fill="url(#shBR)"/>
+  <path d="M4.3000,14.3000 L4.3000,17.0000 A3.3000,3.3000 0 0 1 1.0000,13.7000 L3.7000,13.7000 A0.6000,0.6000 0 0 0 4.3000,14.3000 Z" fill="url(#shBL)"/>
+  <path d="M3.7000,4.9000 L1.0000,4.9000 A3.3000,3.3000 0 0 1 4.3000,1.6000 L4.3000,4.3000 A0.6000,0.6000 0 0 0 3.7000,4.9000 Z" fill="url(#shTL)"/>
+  <path d="M12.7000,4.3000 L12.7000,1.6000 A3.3000,3.3000 0 0 1 16.0000,4.9000 L13.3000,4.9000 A0.6000,0.6000 0 0 0 12.7000,4.3000 Z" fill="url(#shTR)"/>
+  <rect x="0.5" y="0.5" width="14" height="14" rx="0.6" fill="#ffffff" stroke="url(#bdrG)" stroke-width="1"/>
+  <rect x="1" y="1" width="1" height="13" fill="url(#lHl)"/>
+  <rect x="13" y="1" width="1" height="13" fill="url(#rHl)"/>
+  <rect x="1" y="12" width="13" height="1" fill="url(#b12)"/>
+  <rect x="1" y="13" width="13" height="1" fill="url(#b13)"/>
+  <rect x="3" y="2" width="9" height="1" fill="#cfd9e4"/>
+  <rect x="3" y="3" width="9" height="1" fill="#5c5c5c"/>
+  <rect x="3" y="3" width="1" height="9" fill="url(#wellL)"/>
+  <rect x="4" y="4" width="8" height="1" fill="#dcdcdc"/>
+  <rect x="4" y="5" width="8" height="7" fill="#ffffff"/>
+  <path d="M4,4 H5.75 L8,6.25 L10.25,4 H12 V5.75 L9.75,8 L12,10.25 V12 H10.25 L8,9.75 L5.75,12 H4 V10.25 L6.25,8 L4,5.75 Z" fill="#000000"/>
+</svg>

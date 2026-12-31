@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20">
+  <defs>
+    <linearGradient id="g" x1="2" y1="0" x2="14" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0417" stop-color="#e2e9ef"/>
+      <stop offset="0.1250" stop-color="#ecf0f5"/>
+      <stop offset="0.2083" stop-color="#f8f9fc"/>
+      <stop offset="0.2917" stop-color="#f9fafc"/>
+      <stop offset="0.3750" stop-color="#f6f9fb"/>
+      <stop offset="0.4583" stop-color="#f3f6f9"/>
+      <stop offset="0.5417" stop-color="#f2f5f9"/>
+      <stop offset="0.6250" stop-color="#f0f4f7"/>
+      <stop offset="0.7083" stop-color="#e7ecf2"/>
+      <stop offset="0.7917" stop-color="#e7ecf2"/>
+      <stop offset="0.8750" stop-color="#d6dfe9"/>
+      <stop offset="0.9583" stop-color="#d9e1e9"/>
+    </linearGradient>
+    <linearGradient id="rib" x1="1" y1="0" x2="14" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0385" stop-color="#7ab3ca"/>
+      <stop offset="0.1154" stop-color="#6aa9c4"/>
+      <stop offset="0.1923" stop-color="#6eadc6"/>
+      <stop offset="0.2692" stop-color="#76b1c9"/>
+      <stop offset="0.3462" stop-color="#77b1c9"/>
+      <stop offset="0.4231" stop-color="#76b0c9"/>
+      <stop offset="0.5000" stop-color="#73afc8"/>
+      <stop offset="0.5769" stop-color="#73afc8"/>
+      <stop offset="0.6538" stop-color="#71aec7"/>
+      <stop offset="0.7308" stop-color="#6cabc5"/>
+      <stop offset="0.8077" stop-color="#62a6c1"/>
+      <stop offset="0.8846" stop-color="#64a6c1"/>
+      <stop offset="0.9615" stop-color="#7ab3ca"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1" height="20" fill="#a4a4a4"/>
+  <rect x="1" y="0" width="1" height="20" fill="#ffffff"/>
+  <rect x="2" y="0" width="12" height="20" fill="url(#g)"/>
+  <rect x="1" y="2" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="3" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="4" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="5" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="6" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="7" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="8" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="9" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="10" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="11" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="12" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="13" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="14" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="15" width="13" height="1" fill="#ffffff"/>
+  <rect x="1" y="16" width="13" height="1" fill="url(#rib)"/>
+  <rect x="1" y="17" width="13" height="1" fill="#ffffff"/>
+  <rect x="14" y="0" width="1" height="20" fill="#a3a3a3"/>
+  <rect x="14" y="4" width="1" height="1" fill="#4389a5"/>
+  <rect x="14" y="8" width="1" height="1" fill="#4389a5"/>
+  <rect x="14" y="12" width="1" height="1" fill="#4389a5"/>
+  <rect x="14" y="16" width="1" height="1" fill="#4389a5"/>
+  <rect x="15" y="0" width="1" height="20" fill="#a4a4a4"/>
+</svg>

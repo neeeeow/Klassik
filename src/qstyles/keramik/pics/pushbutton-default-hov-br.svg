@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="11" height="6" viewBox="0 0 11 6">
+  <defs>
+    <linearGradient id="ringG" x1="0" y1="0" x2="0" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0161" stop-color="#004b97"/>
+      <stop offset="0.1129" stop-color="#004b97"/>
+      <stop offset="0.1452" stop-color="#034e98"/>
+      <stop offset="0.1774" stop-color="#054f99"/>
+      <stop offset="0.2097" stop-color="#0c539c"/>
+      <stop offset="0.2742" stop-color="#1b5ea2"/>
+      <stop offset="0.3065" stop-color="#2465a6"/>
+      <stop offset="0.3710" stop-color="#3872ae"/>
+      <stop offset="0.4677" stop-color="#598abb"/>
+      <stop offset="0.5645" stop-color="#7da3ca"/>
+      <stop offset="0.6935" stop-color="#c2d4e6"/>
+      <stop offset="0.7581" stop-color="#dfe9f2"/>
+      <stop offset="0.7903" stop-color="#ecf2f7"/>
+      <stop offset="0.8226" stop-color="#f7f9fc"/>
+      <stop offset="0.8548" stop-color="#ffffff"/>
+      <stop offset="0.9839" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="vBg" x1="0" y1="3" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#fbfdff"/>
+      <stop offset="0.0600" stop-color="#e2eaf2"/>
+      <stop offset="0.1000" stop-color="#edf3f9"/>
+      <stop offset="0.1400" stop-color="#edf3f9"/>
+      <stop offset="0.1800" stop-color="#f3f8fd"/>
+      <stop offset="0.2600" stop-color="#fbfdff"/>
+      <stop offset="0.3000" stop-color="#fdffff"/>
+      <stop offset="0.3400" stop-color="#ffffff"/>
+      <stop offset="0.3800" stop-color="#ffffff"/>
+      <stop offset="0.4200" stop-color="#fefefe"/>
+      <stop offset="0.5000" stop-color="#fafbfc"/>
+      <stop offset="0.5400" stop-color="#f7f9fa"/>
+      <stop offset="0.6200" stop-color="#eff3f7"/>
+      <stop offset="0.7000" stop-color="#e7edf2"/>
+      <stop offset="0.7400" stop-color="#e4ebf2"/>
+      <stop offset="0.7800" stop-color="#e2eaf0"/>
+      <stop offset="0.8600" stop-color="#e1e9f0"/>
+      <stop offset="0.9000" stop-color="#e0e8ee"/>
+      <stop offset="0.9400" stop-color="#dbe3eb"/>
+      <stop offset="0.9800" stop-color="#0884ff"/>
+    </linearGradient>
+    <linearGradient id="bdrG" x1="0" y1="3" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#fbfdff"/>
+      <stop offset="0.2200" stop-color="#deeeff"/>
+      <stop offset="0.3000" stop-color="#cfe7ff"/>
+      <stop offset="0.4200" stop-color="#b6dbff"/>
+      <stop offset="0.5400" stop-color="#9bcdff"/>
+      <stop offset="0.6600" stop-color="#7ebfff"/>
+      <stop offset="0.7000" stop-color="#6cb6ff"/>
+      <stop offset="0.7800" stop-color="#4aa5ff"/>
+      <stop offset="0.9800" stop-color="#0884ff"/>
+    </linearGradient>
+    <linearGradient id="hShade" x1="3.5" y1="0" x2="114.5" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0090" stop-color="#7891af" stop-opacity="0.2538"/>
+      <stop offset="0.0180" stop-color="#7891af" stop-opacity="0.4004"/>
+      <stop offset="0.0270" stop-color="#7891af" stop-opacity="0.4936"/>
+      <stop offset="0.0360" stop-color="#7891af" stop-opacity="0.3908"/>
+      <stop offset="0.0450" stop-color="#7891af" stop-opacity="0.1349"/>
+      <stop offset="0.0541" stop-color="#7891af" stop-opacity="0.0426"/>
+      <stop offset="0.9459" stop-color="#7891af" stop-opacity="0.0426"/>
+      <stop offset="0.9550" stop-color="#7891af" stop-opacity="0.1349"/>
+      <stop offset="0.9640" stop-color="#7891af" stop-opacity="0.3908"/>
+      <stop offset="0.9730" stop-color="#7891af" stop-opacity="0.4936"/>
+      <stop offset="0.9820" stop-color="#7891af" stop-opacity="0.4004"/>
+      <stop offset="0.9910" stop-color="#7891af" stop-opacity="0.2538"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-107,-25)">
+    <rect x="0" y="0" width="118" height="31" rx="8.0" fill="url(#ringG)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#vBg)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#hShade)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
+  </g>
+</svg>

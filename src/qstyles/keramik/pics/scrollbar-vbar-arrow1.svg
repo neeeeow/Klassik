@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17">
+  <defs>
+    <linearGradient id="hBg" x1="1" y1="0" x2="15" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0357" stop-color="#f0f3f7"/>
+      <stop offset="0.1071" stop-color="#edf1f5"/>
+      <stop offset="0.1786" stop-color="#f3f6f9"/>
+      <stop offset="0.2500" stop-color="#fbfcfd"/>
+      <stop offset="0.3214" stop-color="#fcfdfd"/>
+      <stop offset="0.4643" stop-color="#f8fafc"/>
+      <stop offset="0.6071" stop-color="#f7f9fb"/>
+      <stop offset="0.6786" stop-color="#f5f8fa"/>
+      <stop offset="0.7500" stop-color="#f0f3f7"/>
+      <stop offset="0.8214" stop-color="#e6ebf1"/>
+      <stop offset="0.8929" stop-color="#e7ecf2"/>
+      <stop offset="0.9643" stop-color="#ecf0f4"/>
+    </linearGradient>
+    <linearGradient id="tBevel" x1="0" y1="1" x2="0" y2="5" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0" stop-color="#c8d4e0" stop-opacity="0.18"/>
+      <stop offset="0.4" stop-color="#d4dee8" stop-opacity="0.08"/>
+      <stop offset="1.0" stop-color="#d4dee8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bBevel" x1="0" y1="12" x2="0" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0" stop-color="#d4dee8" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#d4dee8" stop-opacity="0.08"/>
+      <stop offset="1.0" stop-color="#c8d4e0" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="tlShine" cx="3.5" cy="1.5" r="3.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.60"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="brShine" cx="13" cy="15.5" r="3.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="16" height="17" fill="#d8edf2"/>
+  <rect x="0.5" y="0.5" width="15" height="16" rx="0.9" fill="url(#hBg)"/>
+  <rect x="1" y="1" width="14" height="4" fill="url(#tBevel)"/>
+  <rect x="1" y="12" width="14" height="4" fill="url(#bBevel)"/>
+  <rect x="1" y="1" width="5" height="4" fill="url(#tlShine)"/>
+  <rect x="10" y="12" width="5" height="4" fill="url(#brShine)"/>
+  <rect x="0.5" y="0.5" width="15" height="16" rx="0.9" fill="none" stroke="#00c0e0" stroke-width="1"/>
+</svg>

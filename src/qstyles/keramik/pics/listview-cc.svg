@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="99" height="18" viewBox="0 0 99 18">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0278" stop-color="#f9fafa"/>
+      <stop offset="0.0833" stop-color="#fcfcfc"/>
+      <stop offset="0.1389" stop-color="#fcfcfd"/>
+      <stop offset="0.1944" stop-color="#fbfbfc"/>
+      <stop offset="0.2500" stop-color="#f9fafa"/>
+      <stop offset="0.4722" stop-color="#eceef1"/>
+      <stop offset="0.6389" stop-color="#e6eaed"/>
+      <stop offset="0.7500" stop-color="#e8ebee"/>
+      <stop offset="0.8611" stop-color="#edf0f2"/>
+      <stop offset="0.9167" stop-color="#eef0f3"/>
+      <stop offset="0.9722" stop-color="#edeff2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="99" height="18" fill="url(#g)"/>
+</svg>

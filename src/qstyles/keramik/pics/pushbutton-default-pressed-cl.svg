@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="19" viewBox="0 0 10 19">
+  <defs>
+    <linearGradient id="ringG" x1="0" y1="0" x2="0" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0161" stop-color="#004b97"/>
+      <stop offset="0.1129" stop-color="#004b97"/>
+      <stop offset="0.1452" stop-color="#034e98"/>
+      <stop offset="0.1774" stop-color="#054f99"/>
+      <stop offset="0.2097" stop-color="#0c539c"/>
+      <stop offset="0.2742" stop-color="#1b5ea2"/>
+      <stop offset="0.3065" stop-color="#2465a6"/>
+      <stop offset="0.3710" stop-color="#3872ae"/>
+      <stop offset="0.4677" stop-color="#598abb"/>
+      <stop offset="0.5645" stop-color="#7da3ca"/>
+      <stop offset="0.6935" stop-color="#c2d4e6"/>
+      <stop offset="0.7581" stop-color="#dfe9f2"/>
+      <stop offset="0.7903" stop-color="#ecf2f7"/>
+      <stop offset="0.8226" stop-color="#f7f9fc"/>
+      <stop offset="0.8548" stop-color="#ffffff"/>
+      <stop offset="0.9839" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="vBg" x1="0" y1="3" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#fbfdff"/>
+      <stop offset="0.0600" stop-color="#edf3f8"/>
+      <stop offset="0.1000" stop-color="#f2f7fc"/>
+      <stop offset="0.1400" stop-color="#f5fafe"/>
+      <stop offset="0.2200" stop-color="#fbfdff"/>
+      <stop offset="0.3000" stop-color="#fdffff"/>
+      <stop offset="0.3400" stop-color="#ffffff"/>
+      <stop offset="0.4600" stop-color="#ffffff"/>
+      <stop offset="0.5400" stop-color="#fdfdfe"/>
+      <stop offset="0.5800" stop-color="#fbfcfd"/>
+      <stop offset="0.7000" stop-color="#f4f6f8"/>
+      <stop offset="0.7400" stop-color="#f2f4f8"/>
+      <stop offset="0.7800" stop-color="#eff4f7"/>
+      <stop offset="0.8200" stop-color="#eef2f6"/>
+      <stop offset="0.8600" stop-color="#e9eff4"/>
+      <stop offset="0.9400" stop-color="#e5eaf0"/>
+      <stop offset="0.9800" stop-color="#0884ff"/>
+    </linearGradient>
+    <linearGradient id="bdrG" x1="0" y1="3" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#fbfdff"/>
+      <stop offset="0.2200" stop-color="#deeeff"/>
+      <stop offset="0.3000" stop-color="#cfe7ff"/>
+      <stop offset="0.4200" stop-color="#b6dbff"/>
+      <stop offset="0.5400" stop-color="#9bcdff"/>
+      <stop offset="0.6600" stop-color="#7ebfff"/>
+      <stop offset="0.7000" stop-color="#6cb6ff"/>
+      <stop offset="0.7800" stop-color="#4aa5ff"/>
+      <stop offset="0.9800" stop-color="#0884ff"/>
+    </linearGradient>
+    <linearGradient id="hShade" x1="3.5" y1="0" x2="114.5" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0090" stop-color="#7891af" stop-opacity="0.1304"/>
+      <stop offset="0.0180" stop-color="#7891af" stop-opacity="0.2016"/>
+      <stop offset="0.0270" stop-color="#7891af" stop-opacity="0.2505"/>
+      <stop offset="0.0360" stop-color="#7891af" stop-opacity="0.1965"/>
+      <stop offset="0.0450" stop-color="#7891af" stop-opacity="0.0646"/>
+      <stop offset="0.0541" stop-color="#7891af" stop-opacity="0.0167"/>
+      <stop offset="0.9459" stop-color="#7891af" stop-opacity="0.0167"/>
+      <stop offset="0.9550" stop-color="#7891af" stop-opacity="0.0646"/>
+      <stop offset="0.9640" stop-color="#7891af" stop-opacity="0.1965"/>
+      <stop offset="0.9730" stop-color="#7891af" stop-opacity="0.2505"/>
+      <stop offset="0.9820" stop-color="#7891af" stop-opacity="0.2016"/>
+      <stop offset="0.9910" stop-color="#7891af" stop-opacity="0.1304"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0,-6)">
+    <rect x="0" y="0" width="118" height="31" rx="8.0" fill="url(#ringG)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#vBg)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#hShade)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
+  </g>
+</svg>

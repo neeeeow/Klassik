@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4" viewBox="0 0 6 4">
+  <defs>
+    <linearGradient id="vBg" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0208" stop-color="#d6dfe7"/>
+      <stop offset="0.0625" stop-color="#e5ebf0"/>
+      <stop offset="0.1042" stop-color="#f7f9fa"/>
+      <stop offset="0.1458" stop-color="#fbfdfd"/>
+      <stop offset="0.1875" stop-color="#fcfdfe"/>
+      <stop offset="0.2708" stop-color="#f8fafb"/>
+      <stop offset="0.3125" stop-color="#f6f7fa"/>
+      <stop offset="0.3542" stop-color="#f2f6f9"/>
+      <stop offset="0.3958" stop-color="#f0f4f7"/>
+      <stop offset="0.5208" stop-color="#e8eef4"/>
+      <stop offset="0.6042" stop-color="#e3eaf1"/>
+      <stop offset="0.6875" stop-color="#dfe6ef"/>
+      <stop offset="0.7292" stop-color="#dee5ee"/>
+      <stop offset="0.7708" stop-color="#dde6ee"/>
+      <stop offset="0.8125" stop-color="#dee6ef"/>
+      <stop offset="0.8542" stop-color="#e1e9f0"/>
+      <stop offset="0.8958" stop-color="#e3e9f0"/>
+      <stop offset="0.9375" stop-color="#e3e9f0"/>
+      <stop offset="0.9792" stop-color="#dae2ea"/>
+    </linearGradient>
+    <linearGradient id="hShade" x1="0" y1="0" x2="24" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0625" stop-color="#8ca0b9" stop-opacity="0.2547"/>
+      <stop offset="0.1042" stop-color="#8ca0b9" stop-opacity="0.4264"/>
+      <stop offset="0.1458" stop-color="#8ca0b9" stop-opacity="0.4200"/>
+      <stop offset="0.1875" stop-color="#8ca0b9" stop-opacity="0.0502"/>
+      <stop offset="0.2292" stop-color="#8ca0b9" stop-opacity="0.0000"/>
+      <stop offset="0.7708" stop-color="#8ca0b9" stop-opacity="0.0038"/>
+      <stop offset="0.8125" stop-color="#8ca0b9" stop-opacity="0.0812"/>
+      <stop offset="0.8542" stop-color="#8ca0b9" stop-opacity="0.4208"/>
+      <stop offset="0.8958" stop-color="#8ca0b9" stop-opacity="0.4329"/>
+      <stop offset="0.9375" stop-color="#8ca0b9" stop-opacity="0.2608"/>
+    </linearGradient>
+    <linearGradient id="bdrL" x1="0" y1="0" x2="0" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#cad4de"/>
+      <stop offset="0.0600" stop-color="#b6c5d4"/>
+      <stop offset="0.1000" stop-color="#a5b8cb"/>
+      <stop offset="0.2200" stop-color="#849eb8"/>
+      <stop offset="0.2600" stop-color="#7b97b3"/>
+      <stop offset="0.3400" stop-color="#6c8baa"/>
+      <stop offset="0.4600" stop-color="#6c8baa"/>
+      <stop offset="0.5000" stop-color="#6586a6"/>
+      <stop offset="0.6600" stop-color="#496f96"/>
+      <stop offset="0.7400" stop-color="#3b658e"/>
+      <stop offset="0.7800" stop-color="#35608b"/>
+      <stop offset="0.8200" stop-color="#39638d"/>
+      <stop offset="0.8600" stop-color="#18497a"/>
+      <stop offset="0.9800" stop-color="#18497a"/>
+    </linearGradient>
+    <linearGradient id="bdrR" x1="0" y1="0" x2="0" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0200" stop-color="#b6c5d4"/>
+      <stop offset="0.0600" stop-color="#a5b8cb"/>
+      <stop offset="0.1800" stop-color="#849eb8"/>
+      <stop offset="0.2200" stop-color="#7b97b3"/>
+      <stop offset="0.3800" stop-color="#5e80a2"/>
+      <stop offset="0.5400" stop-color="#5e80a2"/>
+      <stop offset="0.6600" stop-color="#496f96"/>
+      <stop offset="0.7400" stop-color="#3b658e"/>
+      <stop offset="0.7800" stop-color="#35608b"/>
+      <stop offset="0.8200" stop-color="#39638d"/>
+      <stop offset="0.8600" stop-color="#18497a"/>
+      <stop offset="0.9800" stop-color="#18497a"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0,-21)">
+    <path d="M0.5,-1 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V-1 Z" fill="url(#vBg)"/>
+    <path d="M0.5,-1 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V-1 Z" fill="url(#hShade)"/>
+    <path d="M0.5,0 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H12" fill="none" stroke="url(#bdrL)" stroke-width="1"/>
+    <path d="M12,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V0" fill="none" stroke="url(#bdrR)" stroke-width="1"/>
+  </g>
+</svg>

@@ -44,7 +44,7 @@ HighColorStylePlugin::create(const QString &key)
 
 static qreal
 getDpr(const QPainter *p) {		
-	return p->device() ? p->device()->devicePixelRatio() : 1.0;
+	return (p && p->device()) ? p->device()->devicePixelRatio() : 1.0;
 }
 
 static QRect

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6">
+  <defs>
+    <radialGradient id="sh" cx="3.2" cy="0.8" r="5.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0.6154" stop-color="#000000" stop-opacity="0.4000"/>
+      <stop offset="0.7115" stop-color="#000000" stop-opacity="0.3255"/>
+      <stop offset="0.9038" stop-color="#000000" stop-opacity="0.0627"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </radialGradient>
+    <linearGradient id="shB" x1="0" y1="4" x2="0" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#000000" stop-opacity="0.4000"/>
+      <stop offset="0.2500" stop-color="#000000" stop-opacity="0.3255"/>
+      <stop offset="0.7500" stop-color="#000000" stop-opacity="0.0627"/>
+      <stop offset="1.0000" stop-color="#000000" stop-opacity="0.0000"/>
+    </linearGradient>
+    <linearGradient id="bdr" x1="3.2" y1="0.8" x2="0" y2="4.0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.42" stop-color="#7188a1"/>
+      <stop offset="0.52" stop-color="#5d7690"/>
+      <stop offset="0.62" stop-color="#4c657f"/>
+    </linearGradient>
+    <linearGradient id="bev" x1="3.2" y1="0.8" x2="0" y2="4.0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.26" stop-color="#e0e7ed"/>
+      <stop offset="0.33" stop-color="#c6d3df"/>
+      <stop offset="0.40" stop-color="#aec0d2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0.8" width="3.2" height="5.2" fill="url(#sh)"/>
+  <rect x="3.2" y="4" width="2.8" height="2" fill="url(#shB)"/>
+  <rect x="0.5" y="-5.5" width="11" height="9" rx="2.7" fill="#ffffff"/>
+  <rect x="1.5" y="-4.5" width="9" height="7" rx="1.7" fill="none" stroke="url(#bev)" stroke-width="1"/>
+  <rect x="0.5" y="-5.5" width="11" height="9" rx="2.7" fill="none" stroke="url(#bdr)" stroke-width="1"/>
+</svg>
