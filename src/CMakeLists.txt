@@ -4,7 +4,7 @@ add_subdirectory(common)
 add_subdirectory(applets)
 add_subdirectory(panel)
 add_subdirectory(kwin)
-add_subdirectory(qstyle)
+add_subdirectory(qstyles)
 add_subdirectory(color-schemes)
 add_subdirectory(wallpapers)
 

@@ -3,7 +3,7 @@ add_library(highcolor-style MODULE
 )
 
 set_target_properties(highcolor-style PROPERTIES
-  OUTPUT_NAME com.github.neeeeow.klassik.qstyle.highcolor
+  OUTPUT_NAME com.github.neeeeow.klassik.qstyles.highcolor
 )
 
 target_link_libraries(highcolor-style PRIVATE
