@@ -44,6 +44,12 @@ public:
 	void drawComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
 							QPainter *p, const QWidget *widget = nullptr) const override;
 
+	QRect subControlRect(ComplexControl control, const QStyleOptionComplex *opt,
+						 SubControl sc, const QWidget *widget = nullptr) const override;
+
+	SubControl hitTestComplexControl(ComplexControl control, const QStyleOptionComplex *opt,
+									 const QPoint &pos, const QWidget *widget = nullptr) const override;
+
 	int pixelMetric(PixelMetric metric, const QStyleOption *opt = nullptr,
 					const QWidget *widget = nullptr) const override;
 
@@ -55,9 +61,11 @@ public:
 				  const QWidget *widget = nullptr,
 				  QStyleHintReturn *hret = nullptr) const override;
 
-private:	
+private:
 	void renderGradient(QPainter *p, const QRect &r, const QColor &color,
 						bool horizontal = false) const;
 
 	const StyleType m_styleType = Default;
+	mutable const void *m_activeSubLineTarget = nullptr;
+	mutable bool m_subLine2Active = false;
 };

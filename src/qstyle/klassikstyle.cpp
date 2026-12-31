@@ -13,6 +13,8 @@
 #include "klassikstyle.h"
 #include "bitmaps.h"
 
+#include <climits>
+
 #include <QStyleOption>
 
 #include <qdrawutil.h>
@@ -139,6 +141,36 @@ colorBitmaps(QPainter *p, const QPalette &palette, int x, int y, int w,
 	}
 }
 
+static const void *
+styleTarget(const QStyleOption *opt, const QWidget *widget)
+{
+	return widget ? static_cast<const void *>(widget)
+				  : static_cast<const void *>(opt->styleObject);
+}
+
+static int
+progressFillLength(const QStyleOptionProgressBar *pb, int extent)
+{
+	const qint64 steps = qMax(Q_INT64_C(1), qint64(pb->maximum) - pb->minimum);
+	const qint64 progress = qint64(qBound(pb->minimum, pb->progress, qMax(pb->minimum, pb->maximum))) - pb->minimum;
+	return int(progress * extent / steps);
+}
+
+static QRect
+secondSubLineRect(const QStyleOptionSlider *sb, const QRect &addline, const QRect &groove)
+{
+	if (!addline.isValid() || !groove.isValid())
+		return QRect();
+
+	QRect subline2 = addline;
+	if (sb->orientation == Qt::Horizontal)
+		subline2.translate(sb->direction == Qt::RightToLeft ? addline.width() : -addline.width(), 0);
+	else
+		subline2.translate(0, -addline.height());
+
+	return subline2.intersects(groove) ? QRect() : subline2;
+}
+
 KlassikStyle::KlassikStyle(StyleType type)
 	: QCommonStyle(), m_styleType(type) {}
 
@@ -253,10 +285,11 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			break;
 		const bool sunken = on || down;
 		const bool flat = !(opt->state & (State_Raised | State_Sunken));
+		const bool hovered = (opt->state & State_Enabled) && (opt->state & State_MouseOver);
 
 		if (sunken)
 			kDrawBeButton(p, opt->rect, opt->palette, true, &opt->palette.mid());
-		else if (opt->state & State_MouseOver && !flat) {
+		else if (hovered && !flat) {
 			QBrush brush(opt->palette.button().color().lighter(110));
 			kDrawBeButton(p, opt->rect, opt->palette, false, &brush);
 		} else if (flat) {
@@ -267,7 +300,7 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			const int x2 = x + w - 1;
 			const int y2 = y + h - 1;
 
-			if (opt->state & State_MouseOver)
+			if (hovered)
 				p->fillRect(r, opt->palette.button().color().lighter(110));
 			else
 				renderGradient(p, r, opt->palette.button().color(), false);
@@ -757,23 +790,6 @@ KlassikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		break;
 	}
 
-	// PROGRESS CHUNK
-	// -------------------------------------------------------------------
-	case PE_IndicatorProgressChunk: {
-		if (opt->rect.isEmpty())
-			break;
-		const bool horizontal = opt->state & State_Horizontal;
-		if (m_styleType == HighColor) {
-			QLinearGradient gradient(0, 0, horizontal ? 1 : 0, horizontal ? 0 : 1);
-			gradient.setCoordinateMode(QGradient::ObjectBoundingMode);
-			gradient.setColorAt(0, opt->palette.highlight().color().darker(150));
-			gradient.setColorAt(1, opt->palette.highlight().color().lighter(150));
-			p->fillRect(opt->rect, gradient);
-		} else
-			p->fillRect(opt->rect, opt->palette.highlight());
-		break;
-	}
-		
 	default: {
 		QCommonStyle::drawPrimitive(pe, opt, p, widget);
 		break;
@@ -841,7 +857,7 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		QStyleOptionButton btn;
 		btn.palette = opt->palette;
 		btn.rect = opt->rect;
-	    btn.state = (flags | State_Enabled | State_Raised) & ~State_Sunken;
+	    btn.state = flags | State_Enabled | State_Raised;
 		proxy()->drawPrimitive(PE_PanelButtonBevel, &btn, p, widget);
 
 		p->save();
@@ -1620,140 +1636,128 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	}
 		
 	case CE_ProgressBarContents: {
-		const QStyleOptionProgressBar *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
-		if (!bar || bar->rect.isEmpty())
+		const QStyleOptionProgressBar *pb = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
+		if (!pb || !pb->rect.isValid())
 			break;
-		
-#if QT_CONFIG(animation)		
-		// private class
+
+#if QT_CONFIG(animation)
 		const auto *d = static_cast<const QCommonStylePrivate *>(d_ptr.data());
 		if (!d)
 			break;
-#endif	
-
-		// progress bar properties
-		const bool indeterminate = (bar->minimum == 0 && bar->maximum == 0);
-		const bool horizontal = bar->state & State_Horizontal;
-		const bool inverted = bar->invertedAppearance;
-
-		// progress bar dimensions
-		int x,y,w,h;
-		bar->rect.getRect(&x,&y,&w,&h);
-
-		// Compute the area over which to draw the bar
-		QRect progressBar;
-		if (indeterminate) {
-			int start, length, remains;
-			length = qBound(1, (horizontal ? w : h) / 2, 25);
-			remains = qMax((horizontal ? w : h) - length, 1);
-			start = qMax(0, bar->progress) % (remains * 2);
-			if (start > remains)
-				start = 2 * remains - start;
-
-#if QT_CONFIG(animation)
-			if (auto *anim = qobject_cast<QProgressStyleAnimation *>(d->animation(bar->styleObject)))
-				start = anim->progressStep(remains);
-			else if (bar->styleObject)
-				d->startAnimation(new QProgressStyleAnimation(d->animationFps, bar->styleObject));
 #endif
 
-			if (horizontal)
-				progressBar = visualRect( bar->direction, bar->rect,
-										  QRect(x + start, y, length, h) );
-			else
-				progressBar.setRect(x, y + start, w, length);
+		const QRect cr = pb->rect;
+		const bool horizontal = pb->state & State_Horizontal;
+		const bool reverse = horizontal
+			? ((pb->direction == Qt::RightToLeft) ^ pb->invertedAppearance)
+			: !pb->invertedAppearance;
+		const int extent = horizontal ? cr.width() : cr.height();
+		const bool busy = (pb->minimum == 0 && pb->maximum == 0);
+
+		auto slice = [&](int offset, int len) {
+			return horizontal ? QRect(cr.x() + offset, cr.y(), len, cr.height())
+							  : QRect(cr.x(), cr.y() + offset, cr.width(), len);
+		};
+
+		// Busy indicator
+		if (busy) {
+			const int width = qMax(1, extent / 10);
+			const int remWidth = qMax(extent - width, 1);
+			int pstep = 0;
+			if (extent > width) {
+				pstep = qMax(0, pb->progress) % (2 * remWidth);
+				if (pstep > remWidth)
+					pstep = 2 * remWidth - pstep;
+#if QT_CONFIG(animation)
+				if (auto *anim = qobject_cast<QProgressStyleAnimation *>(d->animation(pb->styleObject)))
+					pstep = anim->progressStep(remWidth);
+				else if (pb->styleObject)
+					d->startAnimation(new QProgressStyleAnimation(d->animationFps, pb->styleObject));
+#endif
+			}
+
+			const int offset = reverse ? (extent - width - pstep) : pstep;
+			p->fillRect(slice(offset, width), pb->palette.highlight());
+			break;
+		}
+
+#if QT_CONFIG(animation)
+		d->stopAnimation(pb->styleObject);
+#endif
+
+		// Draw progress bar
+		const int width = progressFillLength(pb, extent);
+		if (width <= 0)
+			break;
+
+		// Do fancy gradient for highcolor displays
+		const QColor c = pb->palette.highlight().color();
+		QLinearGradient gradient;
+		if (horizontal) {
+			gradient.setStart(reverse ? cr.x() + cr.width() : cr.x(), cr.y());
+			gradient.setFinalStop(reverse ? cr.x() : cr.x() + cr.width(), cr.y());
 		} else {
-#if QT_CONFIG(animation)
-			d->stopAnimation(bar->styleObject);
-#endif
-			const int progress = qBound(bar->minimum, bar->progress, qMax(bar->minimum, bar->maximum));
-			const qint64 totalSteps = qMax(Q_INT64_C(1), qint64(bar->maximum) - bar->minimum);
-			const qint64 progressSteps = qint64(progress) - bar->minimum;
-			const int length = progressSteps * (horizontal ? w : h) / totalSteps;
-
-			if (horizontal)
-				progressBar = visualRect( bar->direction, bar->rect,
-										  QRect(x, y, length, h) );
-			else
-				progressBar.setRect(x, y + h - length, w, length);	
+			gradient.setStart(cr.x(), reverse ? cr.y() + cr.height() : cr.y());
+			gradient.setFinalStop(cr.x(), reverse ? cr.y() : cr.y() + cr.height());
 		}
+		gradient.setColorAt(0, c.darker(150));
+		gradient.setColorAt(1, c.lighter(150));
 
-		// Invert the progress bar if needed
-		if (inverted) {
-			if (horizontal)
-				progressBar.moveLeft(x + (w - (progressBar.x() - x) - progressBar.width()));
-			else
-				progressBar.moveTop(y + (h - (progressBar.y() - y) - progressBar.height()));
-		}
-
-		// Draw the bar
-		QStyleOptionProgressBar chunk(*bar);
-		chunk.rect = progressBar;
-		proxy()->drawPrimitive(PE_IndicatorProgressChunk, &chunk, p, widget);
-		
+		const int offset = reverse ? (extent - width) : 0;
+		p->fillRect(slice(offset, width), gradient);
 		break;
 	}
 
 	case CE_ProgressBarLabel: {
-		const QStyleOptionProgressBar *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
-		if (!bar || bar->text.isEmpty() || bar->rect.isEmpty())
+		const QStyleOptionProgressBar *pb = qstyleoption_cast<const QStyleOptionProgressBar *>(opt);
+		if (!pb || pb->text.isEmpty() || !pb->rect.isValid())
 			break;
 
-		const QRect &rect = bar->rect;
-		const QColor textColor = bar->palette.text().color();
-		const QColor highlightedTextColor = bar->palette.highlightedText().color();
+		const QRect cr = pb->rect;
+		const QColor textColor = pb->palette.text().color();
+		const QColor highlightedTextColor = (pb->state & State_Enabled)
+			? pb->palette.highlightedText().color()
+			: textColor;
 		const QTextOption textOpt(Qt::AlignAbsolute | Qt::AlignHCenter | Qt::AlignVCenter);
 
-		if (bar->minimum == 0 && bar->maximum == 0) {
-			p->save();
+		p->save();
+		QFont font = p->font();
+		font.setBold(true);
+		p->setFont(font);
+
+		// Draw label
+		if (pb->minimum == 0 && pb->maximum == 0) {
 			p->setPen(textColor);
-			p->drawText(rect, bar->text, textOpt);
+			p->drawText(cr, pb->text, textOpt);
 			p->restore();
 			break;
 		}
 
-		QRect leftRect = rect;
-		QRect rightRect = rect;
+		const bool horizontal = pb->state & State_Horizontal;
+		const bool reverse = horizontal
+			? ((pb->direction == Qt::RightToLeft) ^ pb->invertedAppearance)
+			: !pb->invertedAppearance;
+		const int extent = horizontal ? cr.width() : cr.height();
+		const int width = progressFillLength(pb, extent);
 
-		const bool vertical = !(bar->state & QStyle::State_Horizontal);
-		const bool inverted = bar->invertedAppearance;
-		const bool reverse = (bar->direction == Qt::RightToLeft) ^ inverted;
-		const int progress = qBound(bar->minimum, bar->progress, qMax(bar->minimum, bar->maximum));
-		const qint64 totalSteps = qMax(Q_INT64_C(1), qint64(bar->maximum) - bar->minimum);
-		const qint64 progressSteps = qint64(progress) - bar->minimum;
-		const int progressIndicatorPos = progressSteps * (vertical ? rect.height() : rect.width()) / totalSteps;
+		auto slice = [&](int offset, int len) {
+			return horizontal ? QRect(cr.x() + offset, cr.y(), len, cr.height())
+							  : QRect(cr.x(), cr.y() + offset, cr.width(), len);
+		};
+		auto drawClipped = [&](const QRect &crect, const QColor &color) {
+			if (crect.isEmpty())
+				return;
+			p->save();
+			p->setClipRect(crect, Qt::IntersectClip);
+			p->setPen(color);
+			p->drawText(cr, pb->text, textOpt);
+			p->restore();
+		};
 
-		if (vertical) {
-			if (inverted) {
-				leftRect.setHeight(progressIndicatorPos);
-				rightRect.setY(rect.y() + progressIndicatorPos);
-			} else {
-				leftRect.setHeight(rect.height() - progressIndicatorPos);
-				rightRect.setY(rect.y() + rect.height() - progressIndicatorPos);
-			}
-		} else {
-			if (reverse) {
-				leftRect.setWidth(rect.width() - progressIndicatorPos);
-				rightRect.setX(rect.x() + rect.width() - progressIndicatorPos);
-			} else {
-				leftRect.setWidth(progressIndicatorPos);
-				rightRect.setX(rect.x() + progressIndicatorPos);
-			}
-		}
+		drawClipped(slice(reverse ? extent - width : 0, width), highlightedTextColor);
+		drawClipped(slice(reverse ? 0 : width, extent - width), textColor);
 
-		const bool firstIsHighlightedColor = (vertical && !inverted) || (!vertical && reverse);
-		p->save();
-		p->setClipRect(rightRect, Qt::IntersectClip);
-		p->setPen(firstIsHighlightedColor ? highlightedTextColor : textColor);
-		p->drawText(rect, bar->text, textOpt);
 		p->restore();
-
-		p->save();
-		p->setClipRect(leftRect, Qt::IntersectClip);
-		p->setPen(firstIsHighlightedColor ? textColor : highlightedTextColor);
-		p->drawText(rect, bar->text, textOpt);
-		p->restore();
-
 		break;
 	}
 	
@@ -1838,7 +1842,7 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		const QRect field = proxy()->subControlRect(CC_ComboBox, combobox, SC_ComboBoxEditField, widget);
 
 		// Draw combobox frame
-		if ((combobox->subControls & SC_ComboBoxFrame) && frame.isValid()) {
+		if (combobox->frame && (combobox->subControls & SC_ComboBoxFrame) && frame.isValid()) {
 			p->save();
 			int x,y,w,h;
 			scalePainter(p, frame).getRect(&x,&y,&w,&h);
@@ -1891,6 +1895,47 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		break;
 	}
 
+	// 3 BUTTON SCROLLBAR
+	// -------------------------------------------------------------------
+	case CC_ScrollBar: {
+		const QStyleOptionSlider *sb = qstyleoption_cast<const QStyleOptionSlider *>(opt);
+		if (!sb || sb->rect.isEmpty())
+			break;
+
+		const bool maxedOut = (sb->minimum == sb->maximum);
+		QStyleOptionSlider copy(*sb);
+		if (maxedOut)
+			copy.state &= ~State_Enabled;
+
+		// QCommonStyle draws all standard subcontrols (including whichever sub-line button is active)
+		QCommonStyle::drawComplexControl(control, &copy, p, widget);
+
+		// Draw the second sub-line button (unpressed) for the 3-button scrollbar
+		if (copy.subControls & SC_ScrollBarSubLine) {
+			const QRect addline  = proxy()->subControlRect(control, &copy, SC_ScrollBarAddLine, widget);
+			const QRect groove   = proxy()->subControlRect(control, &copy, SC_ScrollBarGroove, widget);
+			const QRect subline2 = secondSubLineRect(&copy, addline, groove);
+			if (subline2.isValid()) {
+				const QRect subline = proxy()->subControlRect(control, &copy, SC_ScrollBarSubLine, widget);
+				QStyleOptionSlider extra(copy);
+				extra.state &= ~(State_Sunken | State_MouseOver);
+				if (subline == subline2) {
+					const bool horizontal = (copy.orientation == Qt::Horizontal);
+					const QRect r = horizontal
+						? QRect(copy.rect.x(), copy.rect.y(), addline.width(), copy.rect.height())
+						: QRect(copy.rect.x(), copy.rect.y(), copy.rect.width(), addline.height());
+					extra.rect = (copy.direction == Qt::RightToLeft)
+						? visualRect(copy.direction, copy.rect, r) : r;
+				} else {
+					extra.rect = subline2;
+				}
+				proxy()->drawControl(CE_ScrollBarSubLine, &extra, p, widget);
+			}
+		}
+
+		break;
+	}
+
 	// SLIDER
 	// -------------------------------------------------------------------
 	case CC_Slider: {
@@ -1899,108 +1944,114 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			break;
 
 		const bool horizontal = slider->orientation == Qt::Horizontal;
+		const QRect groove = proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget);
+		const QRect handle = proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget);
 
 		// Draw groove
-		if (slider->subControls & SC_SliderGroove) {
-			const QRect groove = proxy()->subControlRect(CC_Slider, slider, SC_SliderGroove, widget);
-			if (!groove.isEmpty()) {
-				p->save();
-				const QRect r = scalePainter(p, groove);
-										
-				const int gcenter = (horizontal ? r.height() : r.width()) / 2;
-				const QRect gr = horizontal
-					? QRect(r.x(), r.y()+gcenter-3, r.width(), 7)
-					: QRect(r.x()+gcenter-3, r.y(), 7, r.height());
+		if ((slider->subControls & SC_SliderGroove) && groove.isValid()) {
+			const int gcenter = (horizontal ? groove.height() : groove.width()) / 2;
+			const QRect gr = horizontal
+				? QRect(groove.x(), groove.y() + gcenter - 3, groove.width(), 7)
+				: QRect(groove.x() + gcenter - 3, groove.y(), 7, groove.height());
 
-				int x,y,w,h;
-				gr.getRect(&x, &y, &w, &h);
-				const int x2=x+w-1;
-				const int y2=y+h-1;
+			p->save();
+			int x, y, w, h;
+			scalePainter(p, gr).getRect(&x, &y, &w, &h);
+			const int x2 = x + w - 1;
+			const int y2 = y + h - 1;
 
-				p->setPen(slider->palette.dark().color());
-				p->drawLine(x+2, y, x2-2, y);
-				p->drawLine(x, y+2, x, y2-2);
-				p->fillRect(x+2,y+2,w-4, h-4, 
-							(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
-				p->setPen(slider->palette.shadow().color());
-				p->setBrush(Qt::NoBrush);
-				p->drawRect(x+1, y+1, w-3, h-3);
-				p->setPen(slider->palette.light().color());
-				p->drawPoint(x+1,y2-1);
-				p->drawPoint(x2-1,y2-1);
-				p->drawLine(x2, y+2, x2, y2-2);
-				p->drawLine(x+2, y2, x2-2, y2);
-				p->restore();
-			}
-		}
+			p->setPen(slider->palette.dark().color());
+			p->drawLine(x+2, y, x2-2, y);
+			p->drawLine(x, y+2, x, y2-2);
+			p->fillRect(x+2, y+2, w-4, h-4,
+						(slider->state & State_Enabled) ? slider->palette.dark() : slider->palette.mid());
+			p->setPen(slider->palette.shadow().color());
+			p->setBrush(Qt::NoBrush);
+			p->drawRect(x+1, y+1, w-3, h-3);
+			p->setPen(slider->palette.light().color());
+			p->drawPoint(x+1, y2-1);
+			p->drawPoint(x2-1, y2-1);
+			p->drawLine(x2, y+2, x2, y2-2);
+			p->drawLine(x+2, y2, x2-2, y2);
+			p->restore();
 
-		// Draw the handle
-		if (slider->subControls & SC_SliderHandle) {
-			const QRect handle = proxy()->subControlRect(CC_Slider, slider, SC_SliderHandle, widget);
-			if (!handle.isEmpty()) {
-				p->save();
-				int x,y,w,h;
-				scalePainter(p, handle).getRect(&x, &y, &w, &h);
-				const int x2 = x+w-1;
-				const int y2 = y+h-1;
-
-				p->setPen(slider->palette.mid().color());
-				p->drawLine(x+1, y, x2-1, y);
-				p->drawLine(x, y+1, x, y2-1);
-				p->setPen(slider->palette.shadow().color());
-				p->drawLine(x+1, y2, x2-1, y2);
-				p->drawLine(x2, y+1, x2, y2-1);
-
-				p->setPen(slider->palette.light().color());
-				p->drawLine(x+1, y+1, x2-1, y+1);
-				p->drawLine(x+1, y+1, x+1,  y2-1);
-				p->setPen(slider->palette.dark().color());
-				p->drawLine(x+2, y2-1, x2-1, y2-1);
-				p->drawLine(x2-1, y+2, x2-1, y2-1);
-				p->setPen(slider->palette.midlight().color());
-				p->drawLine(x+2, y+2, x2-2, y+2);
-				p->drawLine(x+2, y+2, x+2, y2-2);
-				p->setPen(slider->palette.mid().color());
-				p->drawLine(x+3, y2-2, x2-2, y2-2);
-				p->drawLine(x2-2, y+3, x2-2, y2-2);
-
-				renderGradient(p, QRect(x+3, y+3, w-6, h-6), 
-							   slider->palette.button().color(), !horizontal);
-
-				// Paint riffles
-				if (horizontal) {
-					const int sx = x + (w - 8) / 2;
-					p->setPen(slider->palette.light().color());
-					p->drawLine(sx, y+4, sx, y2-4);
-					p->drawLine(sx+3, y+4, sx+3, y2-4);
-					p->drawLine(sx+6, y+4, sx+6, y2-4);
-					p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
-					p->drawLine(sx+1, y+4, sx+1, y2-4);
-					p->drawLine(sx+4, y+4, sx+4, y2-4);
-					p->drawLine(sx+7, y+4, sx+7, y2-4);
-				} else {
-					const int sy = y + (h - 8) / 2;
-					p->setPen(slider->palette.light().color());
-					p->drawLine(x+4, sy, x2-4, sy);
-					p->drawLine(x+4, sy+3, x2-4, sy+3);
-					p->drawLine(x+4, sy+6, x2-4, sy+6);
-					p->setPen((slider->state & State_Enabled) ? slider->palette.shadow().color(): slider->palette.mid().color());
-					p->drawLine(x+4, sy+1, x2-4, sy+1);
-					p->drawLine(x+4, sy+4, x2-4, sy+4);
-					p->drawLine(x+4, sy+7, x2-4, sy+7);
-				}
-				
-				p->restore();
+			// Draw focus rect around the groove
+			if (slider->state & State_HasFocus) {
+				QStyleOptionFocusRect focus;
+				focus.QStyleOption::operator=(*slider);
+				focus.rect = groove;
+				focus.backgroundColor = slider->palette.window().color();
+				proxy()->drawPrimitive(PE_FrameFocusRect, &focus, p, widget);
 			}
 		}
 
 		// Tick marks
-		if (slider->subControls & SC_SliderTickmarks) {
+		if ((slider->subControls & SC_SliderTickmarks) && slider->tickPosition != QSlider::NoTicks) {
 			QStyleOptionSlider copy(*slider);
 			copy.subControls = SC_SliderTickmarks;
 			QCommonStyle::drawComplexControl(CC_Slider, &copy, p, widget);
 		}
-			
+
+		// Draw the handle
+		if ((slider->subControls & SC_SliderHandle) && handle.isValid()) {
+			p->save();
+			int x, y, w, h;
+			scalePainter(p, handle).getRect(&x, &y, &w, &h);
+			const int x2 = x + w - 1;
+			const int y2 = y + h - 1;
+
+			p->setPen(slider->palette.mid().color());
+			p->drawLine(x+1, y, x2-1, y);
+			p->drawLine(x, y+1, x, y2-1);
+			p->setPen(slider->palette.shadow().color());
+			p->drawLine(x+1, y2, x2-1, y2);
+			p->drawLine(x2, y+1, x2, y2-1);
+
+			p->setPen(slider->palette.light().color());
+			p->drawLine(x+1, y+1, x2-1, y+1);
+			p->drawLine(x+1, y+1, x+1, y2-1);
+			p->setPen(slider->palette.dark().color());
+			p->drawLine(x+2, y2-1, x2-1, y2-1);
+			p->drawLine(x2-1, y+2, x2-1, y2-1);
+			p->setPen(slider->palette.midlight().color());
+			p->drawLine(x+2, y+2, x2-2, y+2);
+			p->drawLine(x+2, y+2, x+2, y2-2);
+			p->setPen(slider->palette.mid().color());
+			p->drawLine(x+3, y2-2, x2-2, y2-2);
+			p->drawLine(x2-2, y+3, x2-2, y2-2);
+
+			renderGradient(p, QRect(x+3, y+3, w-6, h-6),
+						   slider->palette.button().color(), !horizontal);
+
+			// Paint riffles
+			const QColor riffleDark = (slider->state & State_Enabled)
+				? slider->palette.shadow().color()
+				: slider->palette.mid().color();
+			if (horizontal && w >= 14 && h >= 10) {
+				const int sx = x + (w - 8) / 2;
+				p->setPen(slider->palette.light().color());
+				p->drawLine(sx, y+4, sx, y2-4);
+				p->drawLine(sx+3, y+4, sx+3, y2-4);
+				p->drawLine(sx+6, y+4, sx+6, y2-4);
+				p->setPen(riffleDark);
+				p->drawLine(sx+1, y+4, sx+1, y2-4);
+				p->drawLine(sx+4, y+4, sx+4, y2-4);
+				p->drawLine(sx+7, y+4, sx+7, y2-4);
+			} else if (!horizontal && h >= 14 && w >= 10) {
+				const int sy = y + (h - 8) / 2;
+				p->setPen(slider->palette.light().color());
+				p->drawLine(x+4, sy, x2-4, sy);
+				p->drawLine(x+4, sy+3, x2-4, sy+3);
+				p->drawLine(x+4, sy+6, x2-4, sy+6);
+				p->setPen(riffleDark);
+				p->drawLine(x+4, sy+1, x2-4, sy+1);
+				p->drawLine(x+4, sy+4, x2-4, sy+4);
+				p->drawLine(x+4, sy+7, x2-4, sy+7);
+			}
+
+			p->restore();
+		}
+
 		break;
 	}
 		
@@ -2009,7 +2060,147 @@ KlassikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		break;
 	}
 	}
-   
+}
+
+QRect
+KlassikStyle::subControlRect(ComplexControl control,
+							 const QStyleOptionComplex *opt,
+							 SubControl sc,
+							 const QWidget *widget) const
+{
+	QRect ret;
+
+	if (control == CC_ScrollBar) {
+		const QStyleOptionSlider *sb = qstyleoption_cast<const QStyleOptionSlider *>(opt);
+		if (!sb || !sb->rect.isValid())
+			return ret;
+
+		const QRect rect = sb->rect;
+		const bool horizontal = (sb->orientation == Qt::Horizontal);
+		const int totalLen = horizontal ? rect.width() : rect.height();
+		const int sbextent = proxy()->styleHint(SH_ScrollBar_Transient, sb, widget)
+			? 0 : qMax(0, proxy()->pixelMetric(PM_ScrollBarExtent, sb, widget));
+		const int slidermin = qMax(0, proxy()->pixelMetric(PM_ScrollBarSliderMin, sb, widget));
+		const bool threeButtonScrollBar = (sbextent > 0) && (totalLen >= sbextent * 3 + qMax(1, slidermin));
+
+		int sub1Len = 0, addLen = 0, maxlen = 0;
+		if (sbextent == 0) {
+			maxlen = totalLen;
+		} else if (totalLen >= sbextent * 2) {
+			sub1Len = addLen = sbextent;
+			maxlen = totalLen - (sbextent * (threeButtonScrollBar ? 3 : 2));
+		} else {
+			sub1Len = totalLen / 2;
+			addLen = totalLen - sub1Len;
+		}
+
+		// calculate slider length
+		int sliderlen = 0;
+		if (maxlen > 0) {
+			if (sb->maximum > sb->minimum) {
+				const qint64 range = qint64(sb->maximum) - sb->minimum;
+				const qint64 pageStep = qMax<qint64>(0, sb->pageStep);
+				sliderlen = int((pageStep * maxlen) / qMax<qint64>(1, range + pageStep));
+
+				if (sliderlen < slidermin || range > INT_MAX / 2)
+					sliderlen = slidermin;
+				if (sliderlen > maxlen)
+					sliderlen = maxlen;
+			} else {
+				sliderlen = maxlen;
+			}
+		}
+
+		const int sliderstart = sub1Len + (maxlen > sliderlen
+			? sliderPositionFromValue(sb->minimum, sb->maximum, sb->sliderPosition,
+									  maxlen - sliderlen, sb->upsideDown)
+			: 0);
+
+		auto slice = [&](int offset, int len) -> QRect {
+			if (len <= 0)
+				return QRect();
+			const QRect r = horizontal
+				? QRect(rect.x() + offset, rect.y(), len, rect.height())
+				: QRect(rect.x(), rect.y() + offset, rect.width(), len);
+			return (sb->direction == Qt::RightToLeft)
+				? visualRect(sb->direction, rect, r) : r;
+		};
+
+		// Subcontrols
+		switch (sc) {
+		case SC_ScrollBarSubLine: {
+			// top/left button (or bottom/right second sub-line button when active)
+			const void *target = styleTarget(sb, widget);
+			if (threeButtonScrollBar && target && target == m_activeSubLineTarget && m_subLine2Active)
+				ret = slice(totalLen - 2 * sbextent, sbextent);
+			else
+				ret = slice(0, sub1Len);
+			break;
+		}
+
+		case SC_ScrollBarAddLine:
+			// bottom/right button
+			ret = slice(totalLen - addLen, addLen);
+			break;
+
+		case SC_ScrollBarSubPage:
+			// between top/left button and slider
+			ret = slice(sub1Len, sliderstart - sub1Len);
+			break;
+
+		case SC_ScrollBarAddPage:
+			// between bottom/right button and slider
+			ret = slice(sliderstart + sliderlen, maxlen - sliderstart - sliderlen + sub1Len);
+			break;
+
+		case SC_ScrollBarGroove:
+			ret = slice(sub1Len, maxlen);
+			break;
+
+		case SC_ScrollBarSlider:
+			ret = slice(sliderstart, sliderlen);
+			break;
+
+		default:
+			break;
+		}
+	} else
+		ret = QCommonStyle::subControlRect(control, opt, sc, widget);
+
+	return ret;
+}
+
+QStyle::SubControl
+KlassikStyle::hitTestComplexControl(ComplexControl control,
+									const QStyleOptionComplex *opt,
+									const QPoint &pos,
+									const QWidget *widget) const
+{
+	if (control != CC_ScrollBar)
+		return QCommonStyle::hitTestComplexControl(control, opt, pos, widget);
+
+	const QStyleOptionSlider *sb = qstyleoption_cast<const QStyleOptionSlider *>(opt);
+	if (!sb || !sb->rect.contains(pos))
+		return SC_None;
+
+	const void *target = styleTarget(sb, widget);
+	const QRect addline = proxy()->subControlRect(control, sb, SC_ScrollBarAddLine, widget);
+	const QRect groove  = proxy()->subControlRect(control, sb, SC_ScrollBarGroove, widget);
+	if (secondSubLineRect(sb, addline, groove).contains(pos)) {
+		if (target) {
+			m_activeSubLineTarget = target;
+			m_subLine2Active = true;
+		}
+		return SC_ScrollBarSubLine;
+	}
+
+	const bool savedActive = m_subLine2Active;
+	if (target && target == m_activeSubLineTarget)
+		m_subLine2Active = false;
+	const SubControl ret = QCommonStyle::hitTestComplexControl(control, opt, pos, widget);
+	if (ret != SC_ScrollBarSubLine && target && target == m_activeSubLineTarget)
+		m_subLine2Active = savedActive;
+	return ret;
 }
 
 int
@@ -2067,9 +2258,16 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 		
 	// SLIDER
 	// ------------------------------------------------------------------------
-	case PM_SliderLength:
+	case PM_SliderLength: {
 		ret = 18;
+		if (const QStyleOptionSlider *slider = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
+			const int space = (slider->orientation == Qt::Horizontal)
+				? slider->rect.width() : slider->rect.height();
+			if (space > 0 && space < ret)
+				ret = space;
+		}
 		break;
+	}
 
 	case PM_SliderThickness:
 		ret = 24;
@@ -2077,16 +2275,30 @@ KlassikStyle::pixelMetric(PixelMetric metric, const QStyleOption *opt,
 
 	case PM_SliderControlThickness: {
 		const QStyleOptionSlider *slider = qstyleoption_cast<const QStyleOptionSlider *>(opt);
-		if (!slider)
+		if (!slider) {
+			ret = proxy()->pixelMetric(PM_SliderThickness, opt, widget);
 			break;
+		}
 
-		int thickness = (slider->orientation == Qt::Horizontal) ?
-			slider->rect.height() : slider->rect.width();
+		const int space = (slider->orientation == Qt::Horizontal)
+			? slider->rect.height() : slider->rect.width();
+		int thickness = space > 0 ? space : proxy()->pixelMetric(PM_SliderThickness, opt, widget);
 
-		if (slider->subControls & SC_SliderTickmarks)
-			thickness = ((thickness*2)/3) + 3;
+		switch (slider->tickPosition) {
+		case QSlider::NoTicks:
+			break;
+		case QSlider::TicksBothSides:
+			thickness = (thickness / 2) + 3;
+			break;
+		default:
+			thickness = ((thickness * 2) / 3) + 3;
+			break;
+		}
 
-		ret = thickness;		
+		if (space > 0 && thickness > space)
+			thickness = space;
+
+		ret = thickness;
 		break;
 	}
 
@@ -2208,6 +2420,37 @@ KlassikStyle::sizeFromContents(ContentsType contents,
 		}
 		
 		size = QSize(w,h);	
+		break;
+	}
+
+	// SCROLLBAR SIZE
+	// -------------------------------------------------------------------
+	case CT_ScrollBar: {
+		const QStyleOptionSlider *sb = qstyleoption_cast<const QStyleOptionSlider *>(opt);
+		if (!sb)
+			break;
+
+		if (!proxy()->styleHint(SH_ScrollBar_Transient, sb, widget)) {
+			const int sbextent = proxy()->pixelMetric(PM_ScrollBarExtent, sb, widget);
+			if (sb->orientation == Qt::Horizontal)
+				size.rwidth() += sbextent;
+			else
+				size.rheight() += sbextent;
+		}
+		break;
+	}
+
+	// SLIDER SIZE
+	// -------------------------------------------------------------------
+	case CT_Slider: {
+		const QStyleOptionSlider *slider = qstyleoption_cast<const QStyleOptionSlider *>(opt);
+		if (!slider)
+			break;
+
+		const int thickness = proxy()->pixelMetric(PM_SliderThickness, slider, widget);
+		const bool horizontal = (slider->orientation == Qt::Horizontal);
+		size = QCommonStyle::sizeFromContents(contents, slider, contentsSize, widget).expandedTo(
+			QSize(horizontal ? 0 : thickness, horizontal ? thickness : 0));
 		break;
 	}
 
