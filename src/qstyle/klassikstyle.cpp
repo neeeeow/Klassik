@@ -1034,6 +1034,13 @@ KlassikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		break;
 	}
 
+	// TOOLBAR
+	// -------------------------------------------------------------------
+	case CE_ToolBar: {
+		proxy()->drawPrimitive(PE_PanelToolBar, opt, p, widget);
+		break;
+	}
+
 	// SPLITTER HANDLE
 	// -------------------------------------------------------------------
 	case CE_Splitter: {
