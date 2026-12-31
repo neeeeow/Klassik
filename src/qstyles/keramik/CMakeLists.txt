@@ -1,7 +1,5 @@
 add_library(keramik-style MODULE
   keramik.cpp
-  colorutil.cpp
-  gradients.cpp
   pixmaploader.cpp
 )
 

@@ -14,14 +14,13 @@
 
 #include "keramik.h"
 #include "bitmaps.h"
-#include "colorutil.h"
-#include "gradients.h"
 #include "pixmaploader.h"
 
 #include <climits>
 
 #include <QApplication>
 #include <QIcon>
+#include <QLinearGradient>
 #include <QPaintDevice>
 #include <QPolygon>
 #include <QStyleOption>
@@ -58,6 +57,75 @@ getDpr(const QWidget *w)
 	if (w)
 		return w->devicePixelRatio();
 	return qApp ? qApp->devicePixelRatio() : 1.0;
+}
+
+static QColor
+lighten(const QColor &in, int factor)
+{
+	if (factor > 100) {
+		int h, s, v;
+		in.getHsv(&h, &s, &v);
+
+		float mShare = v / 230.0f;
+		if (mShare > 1.0f)
+			mShare = 1.0f;
+
+		mShare *= mShare;
+
+		const int diff = factor - 100;
+		const int hd = int(mShare * diff);
+		const int delta = int((diff - hd) * 7.55f);
+
+		const QColor wrk = in.lighter(100 + hd);
+
+		const int r = qMin(255, wrk.red() + delta);
+		const int g = qMin(255, wrk.green() + delta);
+		const int b = qMin(255, wrk.blue() + delta);
+
+		return QColor(r, g, b);
+	}
+
+	return in;
+}
+
+static void
+renderGradient(QPainter *p, const QRect &r, const QColor &c,
+			   bool horizontal, bool menu = false,
+			   int px = 0, int py = 0, int pwidth = -1, int pheight = -1)
+{
+	if (!p || r.isEmpty())
+		return;
+
+	if (horizontal) {
+		const int height = (pheight != -1) ? pheight : r.height();
+		if (height <= 0) {
+			p->fillRect(r, c);
+			return;
+		}
+
+		QLinearGradient grad(r.x(), r.y() - py, r.x(), r.y() - py + height);
+		if (menu) {
+			grad.setColorAt(0.0, c.lighter(93));
+			grad.setColorAt(1.0, lighten(c, 109));
+		} else {
+			grad.setColorAt(0.0, lighten(c, 110));
+			grad.setColorAt(0.75, c.lighter(94));
+			grad.setColorAt(1.0, lighten(c, 109));
+		}
+		p->fillRect(r, grad);
+	} else {
+		const int width = (pwidth != -1) ? pwidth : r.width();
+		if (width <= 0) {
+			p->fillRect(r, c);
+			return;
+		}
+
+		QLinearGradient grad(r.x() - px, r.y(), r.x() - px + width, r.y());
+		grad.setColorAt(0.0, lighten(c, 110));
+		grad.setColorAt(0.75, c.lighter(94));
+		grad.setColorAt(1.0, lighten(c, 109));
+		p->fillRect(r, grad);
+	}
 }
 
 static void
@@ -229,9 +297,9 @@ renderToolbarEntryBackground(QPainter *paint, const QToolBar *parent,
 	const int xoff = horiz ? 0 : (toolWidth - r.width()) / 2;
 	const int yoff = horiz ? (toolHeight - r.height()) / 2 : 0;
 
-	GradientPainter::renderGradient(paint, r, pal.button().color(),
-									horiz, false,
-									xoff, yoff, toolWidth, toolHeight);
+	renderGradient(paint, r, pal.button().color(),
+				   horiz, false,
+				   xoff, yoff, toolWidth, toolHeight);
 }
 
 QStyle *
@@ -405,11 +473,11 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		} else {
 			const QToolBar *toolbar = widget ? qobject_cast<const QToolBar *>(widget->parentWidget()) : nullptr;
 			const QColor baseColor = (opt->state & State_MouseOver)
-				? ColorUtil::lighten(opt->palette.button().color(), 115)
+				? lighten(opt->palette.button().color(), 115)
 				: opt->palette.button().color();
 			const bool horizontal = !toolbar || toolbar->orientation() == Qt::Horizontal;
-			GradientPainter::renderGradient(p, opt->rect, baseColor,
-													 horizontal, false);
+			renderGradient(p, opt->rect, baseColor,
+						   horizontal, false);
 
 			p->save();
 			p->setPen(opt->palette.button().color().lighter(70));
@@ -418,7 +486,7 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			p->drawLine(x + 2, y2 - 1, x2 - 1, y2 - 1);
 			p->drawLine(x2 - 1, y + 2, x2 - 1, y2 - 2);
 
-			p->setPen(ColorUtil::lighten(opt->palette.button().color(), 115));
+			p->setPen(lighten(opt->palette.button().color(), 115));
 			p->drawLine(x + 1, y + 1, x2 - 1, y + 1);
 			p->drawLine(x + 1, y + 1, x + 1, y2);
 			p->drawLine(x, y2, x2, y2);
@@ -508,9 +576,9 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			if (sunken)
 				p->fillRect(x + 2, y + 2, w - 4, h - 4, opt->palette.button());
 			else
-				GradientPainter::renderGradient(p, QRect(x + 2, y + 2, w - 4, h - 4),
-														 opt->palette.button().color(),
-														 opt->state & State_Horizontal);
+				renderGradient(p, QRect(x + 2, y + 2, w - 4, h - 4),
+							   opt->palette.button().color(),
+							   opt->state & State_Horizontal);
 		}
 		break;
 	}
@@ -751,7 +819,7 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (opt->rect.isEmpty())
 			break;
 
-		GradientPainter::renderGradient(p, opt->rect, opt->palette.button().color(), true, true);
+		renderGradient(p, opt->rect, opt->palette.button().color(), true, true);
 
 		const QStyleOptionFrame *fopt = qstyleoption_cast<const QStyleOptionFrame *>(opt);
 		const int lw = fopt ? fopt->lineWidth : proxy()->pixelMetric(PM_MenuBarPanelWidth, opt, widget);
@@ -772,12 +840,12 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		const bool horiz = tbopt ? bool(tbopt->state & State_Horizontal) : (w > h);
 		const int lw = tbopt ? tbopt->lineWidth : proxy()->pixelMetric(PM_ToolBarFrameWidth, opt, widget);
 
-		GradientPainter::renderGradient(p, opt->rect, opt->palette.button().color(), horiz, false);
+		renderGradient(p, opt->rect, opt->palette.button().color(), horiz, false);
 
 		if (lw > 0) {
 			p->save();
-			const QColor gradTop = ColorUtil::lighten(opt->palette.button().color(), 110);
-			const QColor gradBot = ColorUtil::lighten(opt->palette.button().color(), 109);
+			const QColor gradTop = lighten(opt->palette.button().color(), 110);
+			const QColor gradBot = lighten(opt->palette.button().color(), 109);
 			if (horiz) {
 				p->setPen(gradTop);
 				p->drawLine(x, y, x2, y);
@@ -988,7 +1056,7 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			: opt->palette.highlight().color();
 
 		if (active)
-			col = ColorUtil::lighten(col, 110);
+			col = lighten(col, 110);
 
 		ScrollBarPainter(KeramikSlider1, int(count), horizontal)
 			.draw(p, opt->rect, col, opt->palette.window().color(), false);
@@ -1339,7 +1407,7 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	case CE_MenuBarEmptyArea: {
 		if (opt->rect.isEmpty())
 			break;
-		GradientPainter::renderGradient(p, opt->rect, opt->palette.button().color(), true, true);
+		renderGradient(p, opt->rect, opt->palette.button().color(), true, true);
 		break;
 	}
 
@@ -1357,8 +1425,8 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 			p->save();
 			p->setClipRect(menuitem->rect, Qt::IntersectClip);
 			const QRect barRect = menuitem->menuRect.isValid() ? menuitem->menuRect : menuitem->rect;
-			GradientPainter::renderGradient(p, barRect,
-													 menuitem->palette.button().color(), true, true);
+			renderGradient(p, barRect,
+						   menuitem->palette.button().color(), true, true);
 			p->restore();
 		}
 
@@ -2158,7 +2226,7 @@ KeramikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 				&& (slider->activeSubControls & SC_SliderHandle)
 				&& (slider->state & (State_Sunken | State_MouseOver));
 			if (active)
-				hl = ColorUtil::lighten(hl, 110);
+				hl = lighten(hl, 110);
 
 			ScaledPainter(horizontal ? keramik_slider : keramik_vslider)
 				.draw(p, handle, disabled ? slider->palette.button().color() : hl,
