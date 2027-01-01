@@ -429,7 +429,16 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// BUTTONS
 	// -------------------------------------------------------------------
 	case PE_FrameDefaultButton: {
-		// Handled directly inside PE_PanelButtonCommand using keramik_pushbutton_default*
+		if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt);
+			(btn && (btn->features & QStyleOptionButton::Flat)) || opt->rect.isEmpty())
+			break;
+		int id = (on || down) ? keramik_pushbutton_default_pressed : keramik_pushbutton_default;
+		if (!disabled && (opt->state & State_MouseOver) && id == keramik_pushbutton_default)
+			id = keramik_pushbutton_default_hov;
+
+		RectTilePainter(id, false)
+			.draw(p, opt->rect, opt->palette.button().color(), opt->palette.window().color(),
+				  disabled, TilePainter::PaintFullBlend);
 		break;
 	}
 
@@ -506,17 +515,13 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		const bool sunken = on || down;
 		const bool isDefault = btn && (btn->features & QStyleOptionButton::DefaultButton);
 		const bool flat = (btn && (btn->features & QStyleOptionButton::Flat))
+			|| (opt->state & State_AutoRaise)
 			|| (!(opt->state & (State_Raised | State_Sunken)) && !isDefault);
 		const bool hovered = !disabled && (opt->state & State_MouseOver);
 
 		if (isDefault && !flat) {
-			int id = sunken ? keramik_pushbutton_default_pressed : keramik_pushbutton_default;
-			if (hovered && id == keramik_pushbutton_default)
-				id = keramik_pushbutton_default_hov;
-
-			RectTilePainter(id, false)
-				.draw(p, opt->rect, opt->palette.button().color(), opt->palette.window().color(),
-					  disabled, TilePainter::PaintFullBlend);
+			// Unlike Qt3, PE_FrameDefaultButton is drawn *behind* PE_PanelButtonCommand, so we
+			// break if it's a default button.
 			break;
 		}
 
@@ -524,9 +529,8 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (w <= SMALL_BUTTON_MAX_W || h <= SMALL_BUTTON_MAX_H || m_forceSmallMode) {
 			name = sunken ? keramik_pushbutton_small_pressed : keramik_pushbutton_small;
 			m_forceSmallMode = false;
-		} else {
+		} else
 			name = sunken ? keramik_pushbutton_pressed : keramik_pushbutton;
-		}
 
 		if (hovered && name == keramik_pushbutton)
 			name = keramik_pushbutton_hov;
@@ -615,116 +619,6 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		break;
 	}
 
-	// FOCUS RECT
-	// -------------------------------------------------------------------
-	case PE_FrameFocusRect: {
-		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
-		if (!fropt || fropt->rect.isEmpty())
-			break;
-
-		p->save();
-		const QRect r = fropt->rect;
-		p->setBackgroundMode(Qt::TransparentMode);
-		QColor bgCol = fropt->backgroundColor;
-		if (!bgCol.isValid())
-			bgCol = p->background().color();
-		const QColor patternCol((bgCol.red() ^ 0xff) & 0xff,
-								(bgCol.green() ^ 0xff) & 0xff,
-								(bgCol.blue() ^ 0xff) & 0xff);
-		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
-		p->setBrushOrigin(r.topLeft());
-		p->setPen(Qt::NoPen);
-		p->drawRect(r.left(), r.top(), r.width(), 1);
-		p->drawRect(r.left(), r.bottom(), r.width(), 1);
-		p->drawRect(r.left(), r.top(), 1, r.height());
-		p->drawRect(r.right(), r.top(), 1, r.height());
-		p->restore();
-		break;
-	}
-
-	// LINE EDIT FRAME / PANEL
-	// -------------------------------------------------------------------
-	case PE_FrameLineEdit: {
-		if (opt->rect.isEmpty())
-			break;
-
-		const QStyleOptionFrame *fopt = qstyleoption_cast<const QStyleOptionFrame *>(opt);
-		const int lw = fopt ? fopt->lineWidth : proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget);
-		if (lw <= 0)
-			break;
-
-		p->save();
-		if (lw == 1) {
-			p->setPen(opt->palette.dark().color());
-			p->drawLine(x, y, x2, y);
-			p->drawLine(x, y, x, y2);
-
-			p->setPen(opt->palette.light().color().darker(110));
-			p->drawLine(x2, y, x2, y2);
-			p->drawLine(x, y2, x2, y2);
-		} else {
-			p->setPen(opt->palette.dark().color());
-			p->drawLine(x, y, x2, y);
-			p->drawLine(x, y, x, y2);
-			p->setPen(opt->palette.mid().color());
-			p->drawLine(x + 1, y + 1, x2, y + 1);
-			p->drawLine(x + 1, y + 1, x + 1, y2);
-			p->setPen(opt->palette.light().color());
-			p->drawLine(x2, y, x2, y2);
-			p->drawLine(x, y2, x2, y2);
-
-			p->setPen(opt->palette.light().color().darker(110));
-			p->drawLine(x2 - 1, y + 1, x2 - 1, y2 - 1);
-			p->drawLine(x + 1, y2 - 1, x2 - 1, y2 - 1);
-		}
-		p->restore();
-		break;
-	}
-
-	case PE_PanelLineEdit: {
-		const QStyleOptionFrame *lineedit = qstyleoption_cast<const QStyleOptionFrame *>(opt);
-		if (!lineedit)
-			break;
-
-		p->fillRect(lineedit->rect, lineedit->palette.base());
-		if (lineedit->lineWidth > 0)
-			proxy()->drawPrimitive(PE_FrameLineEdit, lineedit, p, widget);
-		break;
-	}
-
-	// DOCKWINDOW / SPLITTER HANDLES
-	// -------------------------------------------------------------------
-	case PE_IndicatorDockWidgetResizeHandle: {
-		if (opt->rect.isEmpty())
-			break;
-
-		p->save();
-		p->setPen(opt->palette.dark().color());
-		p->setBrush(Qt::NoBrush);
-		p->drawRect(x, y, w - 1, h - 1);
-
-		p->setPen(opt->palette.window().color());
-		p->drawPoint(x, y);
-		p->drawPoint(x2, y);
-		p->drawPoint(x, y2);
-		p->drawPoint(x2, y2);
-
-		p->setPen(opt->palette.light().color());
-		p->drawLine(x + 1, y + 1, x + 1, y2 - 1);
-		p->drawLine(x + 1, y + 1, x2 - 1, y + 1);
-		p->setPen(opt->palette.midlight().color());
-		p->drawLine(x + 2, y + 2, x + 2, y2 - 2);
-		p->drawLine(x + 2, y + 2, x2 - 2, y + 2);
-		p->setPen(opt->palette.mid().color());
-		p->drawLine(x2 - 1, y + 1, x2 - 1, y2 - 1);
-		p->drawLine(x + 1, y2 - 1, x2 - 1, y2 - 1);
-		p->restore();
-
-		if (w > 5 && h > 5)
-			p->fillRect(x + 3, y + 3, w - 5, h - 5, opt->palette.window());
-		break;
-	}
-
 	// GENERAL PANELS / FRAMES
 	// -------------------------------------------------------------------
 	case PE_Frame: {
@@ -760,9 +654,9 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 			p->drawLine(x + 1, y + 1, x2 - 1, y + 1);
 			p->drawLine(x + 1, y + 1, x + 1, y2 - 1);
 			p->restore();
-		} else {
+		} else
 			QCommonStyle::drawPrimitive(pe, opt, p, widget);
-		}
+		
 		break;
 	}
 
@@ -806,15 +700,88 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		break;
 	}
 
+	// FOCUS RECT
+	// -------------------------------------------------------------------
+	case PE_FrameFocusRect: {
+		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
+		if (!fropt || fropt->rect.isEmpty())
+			break;
+
+		p->save();
+		const QRect r = fropt->rect;
+		p->setBackgroundMode(Qt::TransparentMode);
+		QColor bgCol = fropt->backgroundColor;
+		if (!bgCol.isValid())
+			bgCol = p->background().color();
+		const QColor patternCol((bgCol.red() ^ 0xff) & 0xff,
+								(bgCol.green() ^ 0xff) & 0xff,
+								(bgCol.blue() ^ 0xff) & 0xff);
+		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
+		p->setBrushOrigin(r.topLeft());
+		p->setPen(Qt::NoPen);
+		p->drawRect(r.left(), r.top(), r.width(), 1);
+		p->drawRect(r.left(), r.bottom(), r.width(), 1);
+		p->drawRect(r.left(), r.top(), 1, r.height());
+		p->drawRect(r.right(), r.top(), 1, r.height());
+		p->restore();
+		break;
+	}
+
+	// LINE EDIT
+	// -------------------------------------------------------------------
+	case PE_FrameLineEdit: {
+		const QStyleOptionFrame *lineedit = qstyleoption_cast<const QStyleOptionFrame *>(opt);
+		if (!lineedit || lineedit->lineWidth <= 0 || lineedit->rect.isEmpty())
+			break;
+
+		p->save();
+		if (lineedit->lineWidth == 1) {
+			p->setPen(lineedit->palette.dark().color());
+			p->drawLine(x, y, x2, y);
+			p->drawLine(x, y, x, y2);
+
+			p->setPen(lineedit->palette.light().color().darker(110));
+			p->drawLine(x2, y, x2, y2);
+			p->drawLine(x, y2, x2, y2);
+		} else {
+			p->setPen(lineedit->palette.dark().color());
+			p->drawLine(x, y, x2, y);
+			p->drawLine(x, y, x, y2);
+			p->setPen(lineedit->palette.mid().color());
+			p->drawLine(x + 1, y + 1, x2, y + 1);
+			p->drawLine(x + 1, y + 1, x + 1, y2);
+			p->setPen(lineedit->palette.light().color());
+			p->drawLine(x2, y, x2, y2);
+			p->drawLine(x, y2, x2, y2);
+
+			p->setPen(lineedit->palette.light().color().darker(110));
+			p->drawLine(x2 - 1, y + 1, x2 - 1, y2 - 1);
+			p->drawLine(x + 1, y2 - 1, x2 - 1, y2 - 1);
+		}
+		p->restore();
+		break;
+	}
+
+	case PE_PanelLineEdit: {
+		const QStyleOptionFrame *lineedit = qstyleoption_cast<const QStyleOptionFrame *>(opt);
+		if (!lineedit || lineedit->rect.isEmpty())
+			break;
+
+		p->fillRect(lineedit->rect, lineedit->palette.base());
+		if (lineedit->lineWidth > 0)
+			proxy()->drawPrimitive(PE_FrameLineEdit, lineedit, p, widget);
+		break;
+	}
+
+	// MENU / TOOLBAR PANEL
+	// -------------------------------------------------------------------
 	case PE_PanelMenu: {
 		if (opt->rect.isEmpty())
 			break;
 		p->fillRect(opt->rect, opt->palette.window().color().lighter(105));
 		break;
 	}
-
-	// MENU / TOOLBAR PANEL
-	// -------------------------------------------------------------------
+		
 	case PE_PanelMenuBar: {
 		if (opt->rect.isEmpty())
 			break;
@@ -836,12 +803,11 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (opt->rect.isEmpty())
 			break;
 
-		const QStyleOptionToolBar *tbopt = qstyleoption_cast<const QStyleOptionToolBar *>(opt);
-		const bool horiz = tbopt ? bool(tbopt->state & State_Horizontal) : (w > h);
+		const bool horiz = opt->state & State_Horizontal;
+		const QStyleOptionToolBar *tbopt = qstyleoption_cast<const QStyleOptionToolBar *>(opt);		
 		const int lw = tbopt ? tbopt->lineWidth : proxy()->pixelMetric(PM_ToolBarFrameWidth, opt, widget);
 
 		renderGradient(p, opt->rect, opt->palette.button().color(), horiz, false);
-
 		if (lw > 0) {
 			p->save();
 			const QColor gradTop = lighten(opt->palette.button().color(), 110);
@@ -872,9 +838,9 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (opt->rect.isEmpty())
 			break;
 
-		const QToolBar *parent = widget ? qobject_cast<const QToolBar *>(widget->parentWidget()) : nullptr;
 		const bool horiz = opt->state & State_Horizontal;
-		renderToolbarEntryBackground(p, parent, opt->rect, opt->palette, horiz);
+		if (const QToolBar *toolbar = qobject_cast<const QToolBar *>(widget))
+			renderToolbarEntryBackground(p, toolbar, opt->rect, opt->palette, horiz);
 
 		p->save();
 		if (!horiz) {
@@ -900,35 +866,93 @@ KeramikStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		if (opt->rect.isEmpty())
 			break;
 
-		const QToolBar *parent = widget ? qobject_cast<const QToolBar *>(widget->parentWidget()) : nullptr;
 		const bool horiz = opt->state & State_Horizontal;
-		renderToolbarEntryBackground(p, parent, opt->rect, opt->palette, horiz);
+
+		if (const QToolBar *toolbar = qobject_cast<const QToolBar *>(widget)) {
+			// If the parent is a toolbar, draw KPE_ToolBarHandle
+			renderToolbarEntryBackground(p, toolbar, opt->rect, opt->palette, horiz);
+			p->save();
+			if (horiz) {
+				const int sx = x + (w - 6) / 2;
+				p->setPen(opt->palette.light().color());
+				p->drawLine(sx,     y + 4, sx,     y2 - 4);
+				p->drawLine(sx + 2, y + 4, sx + 2, y2 - 4);
+				p->drawLine(sx + 4, y + 4, sx + 4, y2 - 4);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(sx + 1, y + 4, sx + 1, y2 - 4);
+				p->drawLine(sx + 3, y + 4, sx + 3, y2 - 4);
+				p->drawLine(sx + 5, y + 4, sx + 5, y2 - 4);
+			} else {
+				const int sy = y + (h - 6) / 2;
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x + 4, sy,     x2 - 4, sy);
+				p->drawLine(x + 4, sy + 2, x2 - 4, sy + 2);
+				p->drawLine(x + 4, sy + 4, x2 - 4, sy + 4);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x + 4, sy + 1, x2 - 4, sy + 1);
+				p->drawLine(x + 4, sy + 3, x2 - 4, sy + 3);
+				p->drawLine(x + 4, sy + 5, x2 - 4, sy + 5);
+			}
+			p->restore();
+		} else {
+			// otherwise, draw KPE_GeneralHandle (used in the klassik panel!).
+			p->save();
+			if (horiz) {
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x+1, y, x+1, y2);
+				p->drawLine(x+3, y, x+3, y2);
+				p->drawLine(x+5, y, x+5, y2);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x+2, y, x+2, y2);
+				p->drawLine(x+4, y, x+4, y2);
+				p->drawLine(x+6, y, x+6, y2);
+			} else {
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x, y+1, x2, y+1);
+				p->drawLine(x, y+3, x2, y+3);
+				p->drawLine(x, y+5, x2, y+5);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x, y+2, x2, y+2);
+				p->drawLine(x, y+4, x2, y+4);
+				p->drawLine(x, y+6, x2, y+6);
+			}			
+			p->restore();
+		}		
+		break;
+	}
+
+	// DOCKWINDOW HANDLE
+	// -------------------------------------------------------------------
+	case PE_IndicatorDockWidgetResizeHandle: {
+		if (opt->rect.isEmpty())
+			break;
 
 		p->save();
-		if (horiz) {
-			const int sx = x + (w - 6) / 2;
-			p->setPen(opt->palette.light().color());
-			p->drawLine(sx,     y + 4, sx,     y2 - 4);
-			p->drawLine(sx + 2, y + 4, sx + 2, y2 - 4);
-			p->drawLine(sx + 4, y + 4, sx + 4, y2 - 4);
-
-			p->setPen(opt->palette.mid().color());
-			p->drawLine(sx + 1, y + 4, sx + 1, y2 - 4);
-			p->drawLine(sx + 3, y + 4, sx + 3, y2 - 4);
-			p->drawLine(sx + 5, y + 4, sx + 5, y2 - 4);
-		} else {
-			const int sy = y + (h - 6) / 2;
-			p->setPen(opt->palette.light().color());
-			p->drawLine(x + 4, sy,     x2 - 4, sy);
-			p->drawLine(x + 4, sy + 2, x2 - 4, sy + 2);
-			p->drawLine(x + 4, sy + 4, x2 - 4, sy + 4);
-
-			p->setPen(opt->palette.mid().color());
-			p->drawLine(x + 4, sy + 1, x2 - 4, sy + 1);
-			p->drawLine(x + 4, sy + 3, x2 - 4, sy + 3);
-			p->drawLine(x + 4, sy + 5, x2 - 4, sy + 5);
-		}
+		p->setPen(opt->palette.dark().color());
+		p->setBrush(Qt::NoBrush);
+		p->drawRect(x, y, w - 1, h - 1);
+		p->setPen(opt->palette.window().color());
+		p->drawPoint(x, y);
+		p->drawPoint(x2, y);
+		p->drawPoint(x, y2);
+		p->drawPoint(x2, y2);
+		p->setPen(opt->palette.light().color());
+		p->drawLine(x + 1, y + 1, x + 1, y2 - 1);
+		p->drawLine(x + 1, y + 1, x2 - 1, y + 1);
+		p->setPen(opt->palette.midlight().color());
+		p->drawLine(x + 2, y + 2, x + 2, y2 - 2);
+		p->drawLine(x + 2, y + 2, x2 - 2, y + 2);
+		p->setPen(opt->palette.mid().color());
+		p->drawLine(x2 - 1, y + 1, x2 - 1, y2 - 1);
+		p->drawLine(x + 1, y2 - 1, x2 - 1, y2 - 1);
 		p->restore();
+
+		if (w > 5 && h > 5)
+			p->fillRect(x + 3, y + 3, w - 5, h - 5, opt->palette.window());
 		break;
 	}
 
@@ -1173,20 +1197,6 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 	// -------------------------------------------------------------------
 	case CE_Splitter: {
 		proxy()->drawPrimitive(PE_IndicatorDockWidgetResizeHandle, opt, p, widget);
-		break;
-	}
-
-	// PUSHBUTTON BEVEL
-	// -------------------------------------------------------------------
-	case CE_PushButtonBevel: {
-		const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt);
-		if (!btn)
-			break;
-
-		if (!(btn->features & QStyleOptionButton::Flat)
-			|| (btn->state & (State_Sunken | State_On | State_MouseOver))) {
-			proxy()->drawPrimitive(PE_PanelButtonCommand, btn, p, widget);
-		}
 		break;
 	}
 

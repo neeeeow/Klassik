@@ -16,6 +16,7 @@
 #include <climits>
 
 #include <QStyleOption>
+#include <QToolBar>
 
 #include <qdrawutil.h>
 #define slots Q_SLOTS
@@ -24,7 +25,6 @@
 
 // constants used for calculating menu item geometry
 #define MENU_HMARGIN 3
-#define MENU_VMARGIN 1 // compared to KDE 3's highcolor, we add some padding here
 #define MENU_ITEM_FRAME 1
 #define MENU_ACCEL_SPACING 12
 #define MENU_ARROW_HMARGIN 6
@@ -240,7 +240,9 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	// BUTTONS
 	// -------------------------------------------------------------------
 	case PE_FrameDefaultButton: {
-		if (opt->rect.isEmpty() || m_styleType == StyleType::HighColor)
+		if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt);
+			(btn && (btn->features & QStyleOptionButton::Flat)) || opt->rect.isEmpty() ||
+			m_styleType == StyleType::HighColor)
 			break;
 		
 		p->save();
@@ -296,8 +298,12 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_PanelButtonCommand: {
 		if (opt->rect.isEmpty())
 			break;
+		const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt);
 		const bool sunken = on || down;
-		const bool flat = !(opt->state & (State_Raised | State_Sunken));
+		const bool isDefault = btn && (btn->features & QStyleOptionButton::DefaultButton);
+		const bool flat = (btn && (btn->features & QStyleOptionButton::Flat))
+			|| (opt->state & State_AutoRaise)
+			|| (!(opt->state & (State_Raised | State_Sunken)) && !isDefault);
 		const bool hovered = (opt->state & State_Enabled) && (opt->state & State_MouseOver);
 
 		if (sunken)
@@ -513,69 +519,6 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 		break;
 	}
 
-	// DOCKWINDOW HANDLES
-	// -------------------------------------------------------------------
-	case PE_IndicatorDockWidgetResizeHandle: {
-		if (opt->rect.isEmpty())
-			break;
-		
-		p->save();
-		int x,y,w,h;
-		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
-		const int x2 = x+w-1;
-		const int y2 = y+h-1;		
-
-		p->setPen(opt->palette.dark().color());
-		p->setBrush(Qt::NoBrush);
-		p->drawRect(x, y, w-1, h-1);
-		p->setPen(opt->palette.window().color());
-		p->drawPoint(x, y);
-		p->drawPoint(x2, y);
-		p->drawPoint(x, y2);
-		p->drawPoint(x2, y2);
-		p->setPen(opt->palette.light().color());
-		p->drawLine(x+1, y+1, x+1, y2-1);
-		p->drawLine(x+1, y+1, x2-1, y+1);
-		p->setPen(opt->palette.midlight().color());
-		p->drawLine(x+2, y+2, x+2, y2-2);
-		p->drawLine(x+2, y+2, x2-2, y+2);
-		p->setPen(opt->palette.mid().color());
-		p->drawLine(x2-1, y+1, x2-1, y2-1);
-		p->drawLine(x+1, y2-1, x2-1, y2-1);
-
-		p->fillRect(x+3, y+3, w-5, h-5, opt->palette.window());
-		p->restore();
-		break;
-	}
-
-	// FOCUS RECT
-	// -------------------------------------------------------------------
-	case PE_FrameFocusRect: {
-		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
-		if (!fropt || fropt->rect.isEmpty())
-			break;
-		p->save();
-		const QRect r = scalePainter(p, fropt->rect);
-			
-		p->setBackgroundMode(Qt::TransparentMode);
-		QColor bg_col = fropt->backgroundColor;
-		if (!bg_col.isValid())
-			bg_col = p->background().color();
-		// Create an "XOR" color.
-		const QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
-								(bg_col.green() ^ 0xff) & 0xff,
-								(bg_col.blue() ^ 0xff) & 0xff);
-		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
-		p->setBrushOrigin(r.topLeft());
-		p->setPen(Qt::NoPen);
-		p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
-		p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
-		p->drawRect(r.left(), r.top(), 1, r.height());   // Left
-		p->drawRect(r.right(), r.top(), 1, r.height());  // Right
-		p->restore();
-		break;
-	}
-
 	// GENERAL PANELS / FRAMES
 	// -------------------------------------------------------------------
 	case PE_Frame:
@@ -618,7 +561,7 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 
 	case PE_PanelLineEdit: {
         const QStyleOptionFrame *lineedit = qstyleoption_cast<const QStyleOptionFrame *>(opt);
-        if (!lineedit)
+        if (!lineedit || lineedit->rect.isEmpty())
             break;
 
         p->fillRect(lineedit->rect, lineedit->palette.base());
@@ -627,15 +570,43 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
         break;
 	}
 
+	// FOCUS RECT
+	// -------------------------------------------------------------------
+	case PE_FrameFocusRect: {
+		const QStyleOptionFocusRect *fropt = qstyleoption_cast<const QStyleOptionFocusRect *>(opt);
+		if (!fropt || fropt->rect.isEmpty())
+			break;
+		p->save();
+		const QRect r = scalePainter(p, fropt->rect);
+			
+		p->setBackgroundMode(Qt::TransparentMode);
+		QColor bg_col = fropt->backgroundColor;
+		if (!bg_col.isValid())
+			bg_col = p->background().color();
+		// Create an "XOR" color.
+		const QColor patternCol((bg_col.red() ^ 0xff) & 0xff,
+								(bg_col.green() ^ 0xff) & 0xff,
+								(bg_col.blue() ^ 0xff) & 0xff);
+		p->setBrush(QBrush(patternCol, Qt::Dense4Pattern));
+		p->setBrushOrigin(r.topLeft());
+		p->setPen(Qt::NoPen);
+		p->drawRect(r.left(), r.top(), r.width(), 1);    // Top
+		p->drawRect(r.left(), r.bottom(), r.width(), 1); // Bottom
+		p->drawRect(r.left(), r.top(), 1, r.height());   // Left
+		p->drawRect(r.right(), r.top(), 1, r.height());  // Right
+		p->restore();
+		break;
+	}
+
+	// MENU / TOOLBAR PANEL
+    // -------------------------------------------------------------------
 	case PE_PanelMenu: {
 		if (opt->rect.isEmpty())
 			break;
 		p->fillRect(opt->rect, opt->palette.button());
 		break;
 	}
-
-	// MENU / TOOLBAR PANEL
-    // -------------------------------------------------------------------
+		
 	case PE_PanelMenuBar:
 	case PE_PanelToolBar: {
 		if (opt->rect.isEmpty())
@@ -696,37 +667,101 @@ HighColorStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 	case PE_IndicatorToolBarHandle: {
 		if (opt->rect.isEmpty())
 			break;
-		renderGradient( p, opt->rect, opt->palette.button().color(),
-						!(opt->state & State_Horizontal));
+		const bool horiz = opt->state & State_Horizontal;
+		p->save();
+		int x,y,w,h;
+		QRect r = scalePainter(p, opt->rect);
+		r.getRect(&x, &y, &w, &h);
+		const int x2 = x+w-1;
+		const int y2 = y+h-1;
+
+		if (qobject_cast<const QToolBar *>(widget)) {
+			// If the parent is a toolbar, draw KPE_ToolBarHandle
+			renderGradient( p, r, opt->palette.button().color(),
+							!horiz);
+			if (horiz) {
+				const int sx = x + (w - 6) / 2;
+				p->setPen(opt->palette.light().color());
+				p->drawLine(sx, y+4, sx, y2-4);
+				p->drawLine(sx+2, y+4, sx+2, y2-4);
+				p->drawLine(sx+4, y+4, sx+4, y2-4);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(sx+1, y+4, sx+1, y2-4);
+				p->drawLine(sx+3, y+4, sx+3, y2-4);
+				p->drawLine(sx+5, y+4, sx+5, y2-4);
+			} else {
+				const int sy = y + (h - 6) / 2;
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x+4, sy, x2-4, sy);
+				p->drawLine(x+4, sy+2, x2-4, sy+2);
+				p->drawLine(x+4, sy+4, x2-4, sy+4);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x+4, sy+1, x2-4, sy+1);
+				p->drawLine(x+4, sy+3, x2-4, sy+3);
+				p->drawLine(x+4, sy+5, x2-4, sy+5);
+			}
+		} else {
+			// otherwise, draw KPE_GeneralHandle (used in the klassik panel!).
+			if (horiz) {
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x+1, y, x+1, y2);
+				p->drawLine(x+3, y, x+3, y2);
+				p->drawLine(x+5, y, x+5, y2);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x+2, y, x+2, y2);
+				p->drawLine(x+4, y, x+4, y2);
+				p->drawLine(x+6, y, x+6, y2);				
+			} else {
+				p->setPen(opt->palette.light().color());
+				p->drawLine(x, y+1, x2, y+1);
+				p->drawLine(x, y+3, x2, y+3);
+				p->drawLine(x, y+5, x2, y+5);
+
+				p->setPen(opt->palette.mid().color());
+				p->drawLine(x, y+2, x2, y+2);
+				p->drawLine(x, y+4, x2, y+4);
+				p->drawLine(x, y+6, x2, y+6);
+			}
+		}
+		p->restore();
+		break;
+	}
+
+	// DOCKWINDOW HANDLE
+	// -------------------------------------------------------------------
+	case PE_IndicatorDockWidgetResizeHandle: {
+		if (opt->rect.isEmpty())
+			break;
+		
 		p->save();
 		int x,y,w,h;
 		scalePainter(p, opt->rect).getRect(&x, &y, &w, &h);
 		const int x2 = x+w-1;
-		const int y2 = y+h-1;
+		const int y2 = y+h-1;		
 
-		if (opt->state & State_Horizontal) {
-			const int sx = x + (w - 6) / 2;
-			p->setPen(opt->palette.light().color());
-			p->drawLine(sx, y+4, sx, y2-4);
-			p->drawLine(sx+2, y+4, sx+2, y2-4);
-			p->drawLine(sx+4, y+4, sx+4, y2-4);
+		p->setPen(opt->palette.dark().color());
+		p->setBrush(Qt::NoBrush);
+		p->drawRect(x, y, w-1, h-1);
+		p->setPen(opt->palette.window().color());
+		p->drawPoint(x, y);
+		p->drawPoint(x2, y);
+		p->drawPoint(x, y2);
+		p->drawPoint(x2, y2);
+		p->setPen(opt->palette.light().color());
+		p->drawLine(x+1, y+1, x+1, y2-1);
+		p->drawLine(x+1, y+1, x2-1, y+1);
+		p->setPen(opt->palette.midlight().color());
+		p->drawLine(x+2, y+2, x+2, y2-2);
+		p->drawLine(x+2, y+2, x2-2, y+2);
+		p->setPen(opt->palette.mid().color());
+		p->drawLine(x2-1, y+1, x2-1, y2-1);
+		p->drawLine(x+1, y2-1, x2-1, y2-1);
 
-			p->setPen(opt->palette.mid().color());
-			p->drawLine(sx+1, y+4, sx+1, y2-4);
-			p->drawLine(sx+3, y+4, sx+3, y2-4);
-			p->drawLine(sx+5, y+4, sx+5, y2-4);
-		} else {
-			const int sy = y + (h - 6) / 2;
-			p->setPen(opt->palette.light().color());
-			p->drawLine(x+4, sy, x2-4, sy);
-			p->drawLine(x+4, sy+2, x2-4, sy+2);
-			p->drawLine(x+4, sy+4, x2-4, sy+4);
-
-			p->setPen(opt->palette.mid().color());
-			p->drawLine(x+4, sy+1, x2-4, sy+1);
-			p->drawLine(x+4, sy+3, x2-4, sy+3);
-			p->drawLine(x+4, sy+5, x2-4, sy+5);
-		}
+		if (w > 5 && h > 5)
+			p->fillRect(x + 3, y + 3, w - 5, h - 5, opt->palette.window());
 		p->restore();
 		break;
 	}
@@ -2426,7 +2461,7 @@ HighColorStyle::sizeFromContents(ContentsType contents,
 					 menuitem->icon.actualSize(QSize(iconExtent,
 													 iconExtent)).height());
 		}
-		h += 2*MENU_ITEM_FRAME + 2*MENU_VMARGIN;
+		h += 2*MENU_ITEM_FRAME;
 							
 		// Set menuitem width
 		int w = size.width() + 2*MENU_ITEM_FRAME + 2*MENU_HMARGIN;
