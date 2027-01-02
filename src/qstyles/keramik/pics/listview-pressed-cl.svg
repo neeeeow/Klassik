@@ -36,34 +36,34 @@
       <stop offset="0.8864" stop-color="#99b5d2"/>
       <stop offset="0.9773" stop-color="#a2bedb"/>
     </linearGradient>
-    <linearGradient id="lShade" x1="0" y1="0" x2="4.5" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0.1111" stop-color="#5a6676" stop-opacity="0.1849"/>
-      <stop offset="0.3333" stop-color="#5a6676" stop-opacity="0.2066"/>
-      <stop offset="0.5556" stop-color="#5a6676" stop-opacity="0.1510"/>
-      <stop offset="0.7778" stop-color="#5a6676" stop-opacity="0.0153"/>
+    <linearGradient id="lShade" x1="0" y1="0" x2="4" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0.1250" stop-color="#5a6676" stop-opacity="0.1849"/>
+      <stop offset="0.3750" stop-color="#5a6676" stop-opacity="0.2066"/>
+      <stop offset="0.6250" stop-color="#5a6676" stop-opacity="0.1510"/>
+      <stop offset="0.8750" stop-color="#5a6676" stop-opacity="0.0153"/>
       <stop offset="1.0000" stop-color="#5a6676" stop-opacity="0.0000"/>
     </linearGradient>
-    <linearGradient id="rShade" x1="19.5" y1="0" x2="23" y2="0" gradientUnits="userSpaceOnUse">
+    <linearGradient id="rShade" x1="20" y1="0" x2="23" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0.0000" stop-color="#5a6676" stop-opacity="0.0000"/>
-      <stop offset="0.1429" stop-color="#5a6676" stop-opacity="0.2068"/>
-      <stop offset="0.4286" stop-color="#5a6676" stop-opacity="0.2848"/>
-      <stop offset="0.7143" stop-color="#5a6676" stop-opacity="0.2539"/>
+      <stop offset="0.1667" stop-color="#5a6676" stop-opacity="0.2068"/>
+      <stop offset="0.5000" stop-color="#5a6676" stop-opacity="0.2848"/>
+      <stop offset="0.8333" stop-color="#5a6676" stop-opacity="0.2539"/>
     </linearGradient>
-    <radialGradient id="blGlow" cx="1.5" cy="20.5" r="3.5" gradientUnits="userSpaceOnUse">
+    <radialGradient id="blGlow" cx="1.2" cy="20.5" r="2.8" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="brGlow" cx="21.5" cy="20.5" r="3.5" gradientUnits="userSpaceOnUse">
+    <radialGradient id="brGlow" cx="22.0" cy="20.5" r="2.0" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <g transform="translate(0,-4)">
-    <path d="M0,0.5 H22.7 A0.8,0.8 0 0 1 23.5,1.3 V20.7 A0.8,0.8 0 0 1 22.7,21.5 H0 Z" fill="url(#vBg)"/>
-    <rect x="0" y="1" width="4.5" height="20" fill="url(#lShade)"/>
-    <rect x="19.5" y="1" width="3.5" height="20" fill="url(#rShade)"/>
-    <rect x="0" y="17" width="5" height="4" fill="url(#blGlow)"/>
-    <rect x="19" y="17" width="4" height="4" fill="url(#brGlow)"/>
-    <path d="M0,0.5 H22.7 A0.8,0.8 0 0 1 23.5,1.3 V20.7 A0.8,0.8 0 0 1 22.7,21.5 H0" fill="none" stroke="url(#rBdr)" stroke-width="1"/>
+    <path d="M0,0.5 H22.95 A0.55,0.55 0 0 1 23.5,1.05 V20.95 A0.55,0.55 0 0 1 22.95,21.5 H0 Z" fill="url(#vBg)"/>
+    <rect x="0" y="1" width="4" height="20" fill="url(#lShade)"/>
+    <rect x="20" y="1" width="3" height="20" fill="url(#rShade)"/>
+    <rect x="0" y="17.5" width="4" height="3.5" fill="url(#blGlow)"/>
+    <rect x="20" y="18" width="3" height="3" fill="url(#brGlow)"/>
+    <path d="M0,0.5 H22.95 A0.55,0.55 0 0 1 23.5,1.05 V20.95 A0.55,0.55 0 0 1 22.95,21.5 H0" fill="none" stroke="url(#rBdr)" stroke-width="1"/>
   </g>
 </svg>

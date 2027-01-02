@@ -50,8 +50,8 @@
       <stop offset="1.00" stop-color="#d8dee4" stop-opacity="0.35"/>
     </linearGradient>
   </defs>
-  <path d="M5,0.5 H1.3 A0.8,0.8 0 0 0 0.5,1.3 V20.7 A0.8,0.8 0 0 0 1.3,21.5 H5 Z" fill="url(#vBase)"/>
-  <path d="M5,0.5 H1.3 A0.8,0.8 0 0 0 0.5,1.3 V20.7 A0.8,0.8 0 0 0 1.3,21.5 H5 Z" fill="url(#hShade)"/>
-  <path d="M5,0.5 H1.3 A0.8,0.8 0 0 0 0.5,1.3 V20.7 A0.8,0.8 0 0 0 1.3,21.5 H5 Z" fill="url(#tbFeather)"/>
-  <path d="M5,0.5 H1.3 A0.8,0.8 0 0 0 0.5,1.3 V20.7 A0.8,0.8 0 0 0 1.3,21.5 H5" fill="none" stroke="url(#lBdr)" stroke-width="1"/>
+  <path d="M5,0.5 H1.05 A0.55,0.55 0 0 0 0.5,1.05 V20.95 A0.55,0.55 0 0 0 1.05,21.5 H5 Z" fill="url(#vBase)"/>
+  <path d="M5,0.5 H1.05 A0.55,0.55 0 0 0 0.5,1.05 V20.95 A0.55,0.55 0 0 0 1.05,21.5 H5 Z" fill="url(#hShade)"/>
+  <path d="M5,0.5 H1.05 A0.55,0.55 0 0 0 0.5,1.05 V20.95 A0.55,0.55 0 0 0 1.05,21.5 H5 Z" fill="url(#tbFeather)"/>
+  <path d="M5,0.5 H1.05 A0.55,0.55 0 0 0 0.5,1.05 V20.95 A0.55,0.55 0 0 0 1.05,21.5 H5" fill="none" stroke="url(#lBdr)" stroke-width="1"/>
 </svg>

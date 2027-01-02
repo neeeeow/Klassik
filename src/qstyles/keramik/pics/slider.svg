@@ -90,7 +90,7 @@
   <path d="M5.0000,16.2000 L5.0000,18.8000 A4.8000,4.8000 0 0 1 0.2000,14.0000 L2.8000,14.0000 A2.2000,2.2000 0 0 0 5.0000,16.2000 Z" fill="url(#shBL)"/>
   <path d="M2.8000,5.3000 L0.2000,5.3000 A4.8000,4.8000 0 0 1 5.0000,0.5000 L5.0000,3.1000 A2.2000,2.2000 0 0 0 2.8000,5.3000 Z" fill="url(#shTL)"/>
   <path d="M7.3000,3.1000 L7.3000,0.5000 A4.8000,4.8000 0 0 1 12.1000,5.3000 L9.5000,5.3000 A2.2000,2.2000 0 0 0 7.3000,3.1000 Z" fill="url(#shTR)"/>
-  <rect x="0.6" y="0.6" width="9.8" height="15.8" rx="3.0" fill="url(#vBg)"/>
-  <rect x="0.6" y="0.6" width="9.8" height="15.8" rx="3.0" fill="url(#rShade)"/>
-  <rect x="0.6" y="0.6" width="9.8" height="15.8" rx="3.0" fill="none" stroke="url(#bdrG)" stroke-width="1.1"/>
+  <rect x="0.6" y="0.6" width="9.7" height="15.8" rx="3.0" fill="url(#vBg)"/>
+  <rect x="0.6" y="0.6" width="9.7" height="15.8" rx="3.0" fill="url(#rShade)"/>
+  <rect x="0.6" y="0.6" width="9.7" height="15.8" rx="3.0" fill="none" stroke="url(#bdrG)" stroke-width="1.1"/>
 </svg>

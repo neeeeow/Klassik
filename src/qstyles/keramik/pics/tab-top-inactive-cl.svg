@@ -21,8 +21,8 @@
       <stop offset="0.0750" stop-color="#969ca4" stop-opacity="0.1789"/>
       <stop offset="0.1250" stop-color="#969ca4" stop-opacity="0.2085"/>
       <stop offset="0.1750" stop-color="#969ca4" stop-opacity="0.1465"/>
-      <stop offset="0.2250" stop-color="#969ca4" stop-opacity="0.0000"/>
-      <stop offset="0.7750" stop-color="#969ca4" stop-opacity="0.0000"/>
+      <stop offset="0.2000" stop-color="#969ca4" stop-opacity="0.0000"/>
+      <stop offset="0.8000" stop-color="#969ca4" stop-opacity="0.0000"/>
       <stop offset="0.8250" stop-color="#969ca4" stop-opacity="0.1439"/>
       <stop offset="0.8750" stop-color="#969ca4" stop-opacity="0.2047"/>
       <stop offset="0.9250" stop-color="#969ca4" stop-opacity="0.1754"/>

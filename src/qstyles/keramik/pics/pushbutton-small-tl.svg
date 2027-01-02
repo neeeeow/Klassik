@@ -52,7 +52,7 @@
       <stop offset="0.9412" stop-color="#7891af" stop-opacity="0.1826"/>
     </linearGradient>
   </defs>
-  <rect x="0.5" y="0.5" width="17" height="24" rx="3.0" fill="url(#vBg)"/>
-  <rect x="0.5" y="0.5" width="17" height="24" rx="3.0" fill="url(#hShade)"/>
-  <rect x="0.5" y="0.5" width="17" height="24" rx="3.0" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="17" height="24" rx="3.8" fill="url(#vBg)"/>
+  <rect x="0.5" y="0.5" width="17" height="24" rx="3.8" fill="url(#hShade)"/>
+  <rect x="0.5" y="0.5" width="17" height="24" rx="3.8" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
 </svg>

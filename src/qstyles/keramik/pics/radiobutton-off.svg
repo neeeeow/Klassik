@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17">
   <defs>
     <linearGradient id="bdrG" x1="0" y1="0.2" x2="0" y2="14.8" gradientUnits="userSpaceOnUse">
-      <stop offset="0.0333" stop-color="#f3f5f8"/>
-      <stop offset="0.1000" stop-color="#e3e9ef"/>
+      <stop offset="0.0333" stop-color="#ffffff"/>
+      <stop offset="0.1000" stop-color="#f5f8fb"/>
       <stop offset="0.1667" stop-color="#cfd9e4"/>
       <stop offset="0.2333" stop-color="#bac8d7"/>
       <stop offset="0.3000" stop-color="#a2b6c9"/>
@@ -16,37 +16,38 @@
       <stop offset="0.9000" stop-color="#114476"/>
       <stop offset="0.9667" stop-color="#083c70"/>
     </linearGradient>
-    <radialGradient id="sh" cx="8.3" cy="9.0" r="7.8" gradientUnits="userSpaceOnUse">
+    <radialGradient id="sh" cx="8.3" cy="9.0" r="7.7" gradientUnits="userSpaceOnUse">
       <stop offset="0.62" stop-color="#000000" stop-opacity="0.40"/>
-      <stop offset="0.78" stop-color="#000000" stop-opacity="0.28"/>
+      <stop offset="0.78" stop-color="#000000" stop-opacity="0.27"/>
       <stop offset="0.90" stop-color="#000000" stop-opacity="0.10"/>
       <stop offset="1.00" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="rimFill" x1="0" y1="0.8" x2="0" y2="14.2" gradientUnits="userSpaceOnUse">
+    <linearGradient id="rimFill" x1="0" y1="0.5" x2="0" y2="14.5" gradientUnits="userSpaceOnUse">
       <stop offset="0.00" stop-color="#ffffff"/>
-      <stop offset="0.20" stop-color="#e4ebf2"/>
+      <stop offset="0.22" stop-color="#e2e9f0"/>
       <stop offset="0.50" stop-color="#f2f6fa"/>
-      <stop offset="0.80" stop-color="#ecf0f5"/>
-      <stop offset="0.94" stop-color="#a8bdd2"/>
-      <stop offset="1.00" stop-color="#587c9f"/>
+      <stop offset="0.78" stop-color="#edf1f6"/>
+      <stop offset="0.92" stop-color="#9cb2c8"/>
+      <stop offset="1.00" stop-color="#4e7499"/>
     </linearGradient>
-    <linearGradient id="wellRim" x1="3.2" y1="3.2" x2="11.8" y2="11.8" gradientUnits="userSpaceOnUse">
-      <stop offset="0.00" stop-color="#7c8086"/>
-      <stop offset="0.35" stop-color="#7e94ac"/>
-      <stop offset="0.65" stop-color="#8aa4be"/>
-      <stop offset="1.00" stop-color="#dde5ee"/>
+    <linearGradient id="wellRim" x1="0" y1="2.8" x2="0" y2="12.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0.00" stop-color="#96a4b2"/>
+      <stop offset="0.18" stop-color="#7c8288"/>
+      <stop offset="0.50" stop-color="#7491ae"/>
+      <stop offset="0.80" stop-color="#a2b8ce"/>
+      <stop offset="1.00" stop-color="#e6ecf2"/>
     </linearGradient>
-    <radialGradient id="wellIn" cx="8.8" cy="8.8" r="5.3" gradientUnits="userSpaceOnUse">
+    <radialGradient id="wellIn" cx="8.6" cy="8.7" r="5.1" gradientUnits="userSpaceOnUse">
       <stop offset="0.00" stop-color="#ffffff"/>
-      <stop offset="0.62" stop-color="#ffffff"/>
-      <stop offset="0.78" stop-color="#efefef"/>
-      <stop offset="0.90" stop-color="#b8b8b8"/>
-      <stop offset="1.00" stop-color="#7a7a7a"/>
+      <stop offset="0.72" stop-color="#ffffff"/>
+      <stop offset="0.84" stop-color="#f2f2f2"/>
+      <stop offset="0.93" stop-color="#c4c4c4"/>
+      <stop offset="1.00" stop-color="#848484"/>
     </radialGradient>
   </defs>
-  <circle cx="8.2" cy="8.9" r="7.6" fill="url(#sh)"/>
-  <circle cx="7.5" cy="7.5" r="6.8" fill="url(#rimFill)" stroke="url(#bdrG)" stroke-width="1.05"/>
-  <circle cx="7.5" cy="7.5" r="5.9" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.9"/>
-  <circle cx="7.5" cy="7.5" r="4.9" fill="url(#wellIn)"/>
-  <circle cx="7.5" cy="7.5" r="4.95" fill="none" stroke="url(#wellRim)" stroke-width="0.9"/>
+  <circle cx="8.3" cy="9.0" r="7.7" fill="url(#sh)"/>
+  <circle cx="7.5" cy="7.5" r="7.12" fill="url(#rimFill)" stroke="url(#bdrG)" stroke-width="0.95"/>
+  <circle cx="7.5" cy="7.5" r="6.1" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.9"/>
+  <circle cx="7.5" cy="7.5" r="4.65" fill="url(#wellIn)"/>
+  <circle cx="7.5" cy="7.5" r="4.8" fill="none" stroke="url(#wellRim)" stroke-width="0.95"/>
 </svg>

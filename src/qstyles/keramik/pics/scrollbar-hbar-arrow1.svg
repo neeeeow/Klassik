@@ -34,10 +34,10 @@
     </radialGradient>
   </defs>
   <rect x="0" y="0" width="17" height="16" fill="#d8edf2"/>
-  <rect x="0.5" y="0.5" width="16" height="15" rx="0.9" fill="url(#vBg)"/>
+  <rect x="0.5" y="0.5" width="16" height="15" rx="0.45" fill="url(#vBg)"/>
   <rect x="1" y="1" width="4" height="14" fill="url(#lBevel)"/>
   <rect x="12" y="1" width="4" height="14" fill="url(#rBevel)"/>
   <rect x="1" y="10" width="4" height="5" fill="url(#blShine)"/>
   <rect x="12" y="1" width="4" height="5" fill="url(#trShine)"/>
-  <rect x="0.5" y="0.5" width="16" height="15" rx="0.9" fill="none" stroke="#00c0e0" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="16" height="15" rx="0.45" fill="none" stroke="#00c0e0" stroke-width="1"/>
 </svg>

@@ -65,9 +65,9 @@
     </linearGradient>
   </defs>
   <g transform="translate(-6,-21)">
-    <path d="M0.5,-1 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V-1 Z" fill="url(#vBg)"/>
-    <path d="M0.5,-1 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V-1 Z" fill="url(#hShade)"/>
-    <path d="M0.5,0 V21.0 A4.0,3.5 0 0 0 4.5,24.5 H12" fill="none" stroke="url(#bdrL)" stroke-width="1"/>
-    <path d="M12,24.5 H19.5 A4.0,3.5 0 0 0 23.5,21.0 V0" fill="none" stroke="url(#bdrR)" stroke-width="1"/>
+    <path d="M0.5,-1 V20.3 A4.5,4.2 0 0 0 5.0,24.5 H19.0 A4.5,4.2 0 0 0 23.5,20.3 V-1 Z" fill="url(#vBg)"/>
+    <path d="M0.5,-1 V20.3 A4.5,4.2 0 0 0 5.0,24.5 H19.0 A4.5,4.2 0 0 0 23.5,20.3 V-1 Z" fill="url(#hShade)"/>
+    <path d="M0.5,0 V20.3 A4.5,4.2 0 0 0 5.0,24.5 H12" fill="none" stroke="url(#bdrL)" stroke-width="1"/>
+    <path d="M12,24.5 H19.0 A4.5,4.2 0 0 0 23.5,20.3 V0" fill="none" stroke="url(#bdrR)" stroke-width="1"/>
   </g>
 </svg>

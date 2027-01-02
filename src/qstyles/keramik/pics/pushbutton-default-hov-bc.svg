@@ -67,9 +67,9 @@
     </linearGradient>
   </defs>
   <g transform="translate(-10,-25)">
-    <rect x="0" y="0" width="118" height="31" rx="8.0" fill="url(#ringG)"/>
-    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#vBg)"/>
-    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="url(#hShade)"/>
-    <rect x="3.5" y="3.5" width="111" height="24" rx="5.0" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
+    <rect x="0" y="0" width="118" height="31" rx="8.2" fill="url(#ringG)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="4.3" fill="url(#vBg)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="4.3" fill="url(#hShade)"/>
+    <rect x="3.5" y="3.5" width="111" height="24" rx="4.3" fill="none" stroke="url(#bdrG)" stroke-width="1"/>
   </g>
 </svg>
