@@ -85,7 +85,6 @@ private:
 	};
 
 	mutable bool m_forceSmallMode = false;
-	mutable bool m_customScrollMode = false;
 	mutable TitleBarMode m_titleBarMode = TitleBarNone;
 
 	mutable const void *m_activeSubLineTarget = nullptr;

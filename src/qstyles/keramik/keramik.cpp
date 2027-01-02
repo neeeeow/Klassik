@@ -1075,7 +1075,8 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 				count = 5;
 		}
 
-		QColor col = m_customScrollMode
+		QColor col = (widget && widget->parentWidget()
+			&& widget->parentWidget()->palette().button().color() != opt->palette.button().color())
 			? opt->palette.button().color()
 			: opt->palette.highlight().color();
 
@@ -1109,7 +1110,7 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		if (horizontal) {
 			const int doubleW = loader.size(keramik_scrollbar_hbar_arrow2).width();
 			if (w >= doubleW) {
-				CenteredPainter(keramik_scrollbar_hbar_arrow2)
+				ScaledPainter(keramik_scrollbar_hbar_arrow2)
 					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
 
 				p->save();
@@ -1131,7 +1132,7 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		} else {
 			const int doubleH = loader.size(keramik_scrollbar_vbar_arrow2).height();
 			if (h >= doubleH) {
-				CenteredPainter(keramik_scrollbar_vbar_arrow2)
+				ScaledPainter(keramik_scrollbar_vbar_arrow2)
 					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
 
 				p->save();
@@ -1162,24 +1163,14 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 		const QColor col = down ? opt->palette.buttonText().color() : opt->palette.button().color();
 
 		if (horizontal) {
-			const int singleW = loader.size(keramik_scrollbar_hbar_arrow1).width();
-			if (w >= singleW)
-				CenteredPainter(keramik_scrollbar_hbar_arrow1)
-					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
-			else
-				ScaledPainter(keramik_scrollbar_hbar_arrow1)
-					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
+			ScaledPainter(keramik_scrollbar_hbar_arrow1)
+				.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
 			drawKeramikArrow(p, opt->palette, opt->rect,
 							 reverse ? PE_IndicatorArrowRight : PE_IndicatorArrowLeft,
 							 down, !disabled);
 		} else {
-			const int singleH = loader.size(keramik_scrollbar_vbar_arrow1).height();
-			if (h >= singleH)
-				CenteredPainter(keramik_scrollbar_vbar_arrow1)
-					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
-			else
-				ScaledPainter(keramik_scrollbar_vbar_arrow1)
-					.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
+			ScaledPainter(keramik_scrollbar_vbar_arrow1)
+				.draw(p, opt->rect, col, opt->palette.window().color(), disabled);
 			drawKeramikArrow(p, opt->palette, opt->rect,
 							 PE_IndicatorArrowUp, down, !disabled);
 		}
@@ -1295,44 +1286,17 @@ KeramikStyle::drawControl(ControlElement control, const QStyleOption *opt,
 
 	// COMBOBOX LABEL
 	// -------------------------------------------------------------------
-	case CE_ComboBoxLabel: {
-		const QStyleOptionComboBox *cb = qstyleoption_cast<const QStyleOptionComboBox *>(opt);
-		if (!cb)
-			break;
-
-		QRect editRect = proxy()->subControlRect(CC_ComboBox, cb, SC_ComboBoxEditField, widget);
-		p->save();
-		p->setClipRect(editRect, Qt::IntersectClip);
-
-		if (!cb->currentIcon.isNull()) {
-			const QIcon::Mode mode = (cb->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled;
-			const QPixmap pixmap = cb->currentIcon.pixmap(cb->iconSize, getDpr(p), mode);
-			QRect iconRect(editRect);
-			iconRect.setWidth(cb->iconSize.width() + 4);
-			iconRect = alignedRect(cb->direction, Qt::AlignLeft | Qt::AlignVCenter,
-								   iconRect.size(), editRect);
-			if (cb->editable)
-				p->fillRect(iconRect, cb->palette.base());
-			proxy()->drawItemPixmap(p, iconRect, Qt::AlignCenter, pixmap);
-
-			if (cb->direction == Qt::RightToLeft)
-				editRect.translate(-4 - cb->iconSize.width(), 0);
-			else
-				editRect.translate(cb->iconSize.width() + 4, 0);
-		}
-
-		if (!cb->currentText.isEmpty() && !cb->editable) {
-			const QPalette::ColorRole textRole = (cb->state & State_HasFocus)
-				? QPalette::HighlightedText : QPalette::Text;
-			proxy()->drawItemText(p, editRect.adjusted(2, 0, -2, 0),
-								  visualAlignment(cb->direction, cb->textAlignment),
-								  cb->palette, cb->state & State_Enabled,
-								  cb->currentText, textRole);
-		}
-
-		p->restore();
-		break;
-	}
+    case CE_ComboBoxLabel: {
+        const QStyleOptionComboBox *cb = qstyleoption_cast<const QStyleOptionComboBox *>(opt);
+        if (cb && !cb->editable && (cb->state & State_HasFocus)) {
+            p->save();
+            p->setPen(cb->palette.highlightedText().color());
+            QCommonStyle::drawControl(control, opt, p, widget);
+            p->restore();
+        } else
+            QCommonStyle::drawControl(control, opt, p, widget);
+        break;
+    }
 
 	// TABBAR TAB
 	// -------------------------------------------------------------------
@@ -2089,11 +2053,6 @@ KeramikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 		if (!sb || sb->rect.isEmpty())
 			break;
 
-		if (widget && widget->parentWidget()
-			&& widget->parentWidget()->palette().button().color() != sb->palette.button().color()) {
-			m_customScrollMode = true;
-		}
-
 		const bool horizontal = (sb->orientation == Qt::Horizontal);
 		const bool maxedOut = (sb->minimum == sb->maximum);
 		QStyleOptionSlider copy(*sb);
@@ -2186,7 +2145,6 @@ KeramikStyle::drawComplexControl(ComplexControl control, const QStyleOptionCompl
 			}
 		}
 
-		m_customScrollMode = false;
 		break;
 	}
 
